@@ -1,0 +1,11 @@
+<app-navbar />
+
+<div class="progress-slot">
+  @if (loading.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Carregando" />
+  }
+</div>
+
+<main class="container">
+  <router-outlet />
+</main>
