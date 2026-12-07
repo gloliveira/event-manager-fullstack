@@ -1,0 +1,93 @@
+<header class="page-header">
+  <a mat-icon-button [routerLink]="isEdit() && eventId() ? ['/events', eventId()] : ['/events']" aria-label="Voltar">
+    <mat-icon>arrow_back</mat-icon>
+  </a>
+  <div>
+    <h1>{{ isEdit() ? 'Editar evento' : 'Novo evento' }}</h1>
+    <p class="subtitle">
+      {{ isEdit() ? 'Atualize as informações do evento' : 'Preencha os dados para cadastrar um novo evento' }}
+    </p>
+  </div>
+</header>
+
+<mat-card appearance="outlined">
+  @if (loading()) {
+    <app-loading-spinner message="Carregando evento..." />
+  } @else if (loadError()) {
+    <div class="state">
+      <mat-icon class="state-icon">search_off</mat-icon>
+      <h2>Evento não encontrado</h2>
+      <p>{{ loadError() }}</p>
+      <a mat-stroked-button routerLink="/events">
+        <mat-icon>list</mat-icon>
+        Voltar para a lista
+      </a>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <mat-card-content class="form-grid">
+        <mat-form-field appearance="outline" class="full">
+          <mat-label>Título</mat-label>
+          <input matInput formControlName="title" placeholder="Ex.: Tech Conference 2027" required />
+          <mat-hint align="end" [class.over-limit]="length('title') > limits.title">
+            {{ length('title') }}/{{ limits.title }}
+          </mat-hint>
+          @if (form.controls.title.invalid) {
+            <mat-error>{{ errorMessage('title') }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Data e hora</mat-label>
+          <input matInput type="datetime-local" formControlName="eventDateTime" [min]="minDateTime" required />
+          @if (form.controls.eventDateTime.invalid) {
+            <mat-error>{{ errorMessage('eventDateTime') }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Local</mat-label>
+          <input matInput formControlName="location" placeholder="Ex.: Centro de Convenções - Brasília/DF" required />
+          <mat-hint align="end" [class.over-limit]="length('location') > limits.location">
+            {{ length('location') }}/{{ limits.location }}
+          </mat-hint>
+          @if (form.controls.location.invalid) {
+            <mat-error>{{ errorMessage('location') }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full">
+          <mat-label>Descrição</mat-label>
+          <textarea
+            matInput
+            formControlName="description"
+            rows="6"
+            placeholder="Detalhes, programação, público-alvo..."
+          ></textarea>
+          <mat-hint>Opcional</mat-hint>
+          <mat-hint align="end" [class.over-limit]="length('description') > limits.description">
+            {{ length('description') }}/{{ limits.description }}
+          </mat-hint>
+          @if (form.controls.description.invalid) {
+            <mat-error>{{ errorMessage('description') }}</mat-error>
+          }
+        </mat-form-field>
+
+        @if (submitError()) {
+          <div class="submit-error full" role="alert">
+            <mat-icon>error_outline</mat-icon>
+            <span>{{ submitError() }}</span>
+          </div>
+        }
+      </mat-card-content>
+
+      <mat-card-actions align="end" class="actions">
+        <a mat-button [routerLink]="isEdit() && eventId() ? ['/events', eventId()] : ['/events']">Cancelar</a>
+        <button mat-flat-button type="submit" [disabled]="saving()">
+          <mat-icon>{{ saving() ? 'hourglass_top' : 'save' }}</mat-icon>
+          {{ saving() ? 'Salvando...' : isEdit() ? 'Salvar alterações' : 'Cadastrar evento' }}
+        </button>
+      </mat-card-actions>
+    </form>
+  }
+</mat-card>
