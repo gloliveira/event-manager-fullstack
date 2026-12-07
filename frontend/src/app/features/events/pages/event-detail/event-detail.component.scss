@@ -92,32 +92,6 @@ dd {
   --mat-button-outlined-label-text-color: var(--mat-sys-error);
 }
 
-.state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 8px;
-  padding: 56px 16px;
-
-  h2 {
-    margin: 8px 0 0;
-    font: var(--mat-sys-title-large);
-  }
-
-  p {
-    margin: 0 0 12px;
-    color: var(--mat-sys-on-surface-variant);
-  }
-}
-
-.state-icon {
-  width: 56px;
-  height: 56px;
-  font-size: 56px;
-  color: var(--mat-sys-outline);
-}
-
 @media (max-width: 600px) {
   .info-grid,
   .audit-grid {

@@ -14,15 +14,12 @@
   @if (loading()) {
     <app-loading-spinner message="Carregando evento..." />
   } @else if (loadError()) {
-    <div class="state">
-      <mat-icon class="state-icon">search_off</mat-icon>
-      <h2>Evento não encontrado</h2>
-      <p>{{ loadError() }}</p>
+    <app-empty-state icon="search_off" title="Evento não encontrado" [message]="loadError()">
       <a mat-stroked-button routerLink="/events">
         <mat-icon>list</mat-icon>
         Voltar para a lista
       </a>
-    </div>
+    </app-empty-state>
   } @else {
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <mat-card-content class="form-grid">

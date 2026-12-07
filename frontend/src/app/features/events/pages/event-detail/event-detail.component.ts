@@ -11,7 +11,9 @@ import { filter, finalize, switchMap } from 'rxjs';
 
 import { ApiError, Event } from '../../../../core/models';
 import { EventService } from '../../../../core/services/event.service';
+import { NotificationService } from '../../../../core/services/notification.service';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { isPast } from '../../utils/date-time.utils';
 
@@ -26,6 +28,7 @@ import { isPast } from '../../utils/date-time.utils';
     MatChipsModule,
     MatDividerModule,
     LoadingSpinnerComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './event-detail.component.html',
   styleUrl: './event-detail.component.scss',
@@ -34,6 +37,7 @@ export class EventDetailComponent implements OnInit {
   private readonly eventService = inject(EventService);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  private readonly notification = inject(NotificationService);
 
   /** Preenchido automaticamente pelo router (withComponentInputBinding) na rota /events/:id. */
   readonly id = input.required<string>();
@@ -80,8 +84,16 @@ export class EventDetailComponent implements OnInit {
         }),
       )
       .subscribe({
-        next: () => this.router.navigate(['/events']),
-        error: (err: ApiError) => this.error.set(err),
+        next: () => {
+          this.notification.success(`Evento "${event.title}" excluído com sucesso.`);
+          this.router.navigate(['/events']);
+        },
+        error: (err: ApiError) => {
+          if (err.status === 404) {
+            this.error.set(err);
+          }
+          this.notification.error(err.message);
+        },
       });
   }
 }

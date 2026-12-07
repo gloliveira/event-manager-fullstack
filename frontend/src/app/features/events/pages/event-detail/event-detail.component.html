@@ -11,15 +11,17 @@
   </mat-card>
 } @else if (error(); as err) {
   <mat-card appearance="outlined">
-    <div class="state">
-      <mat-icon class="state-icon">{{ err.status === 404 ? 'search_off' : 'cloud_off' }}</mat-icon>
-      <h2>{{ err.status === 404 ? 'Evento não encontrado' : 'Não foi possível carregar o evento' }}</h2>
-      <p>{{ err.message }}</p>
+    <app-empty-state
+      [icon]="err.status === 404 ? 'search_off' : 'cloud_off'"
+      [variant]="err.status === 404 ? 'default' : 'error'"
+      [title]="err.status === 404 ? 'Evento não encontrado' : 'Não foi possível carregar o evento'"
+      [message]="err.message"
+    >
       <a mat-stroked-button routerLink="/events">
         <mat-icon>list</mat-icon>
         Voltar para a lista
       </a>
-    </div>
+    </app-empty-state>
   </mat-card>
 } @else if (event(); as event) {
   <mat-card appearance="outlined" class="detail-card">

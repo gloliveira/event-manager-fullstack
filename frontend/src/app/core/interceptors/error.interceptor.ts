@@ -1,7 +1,9 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 
 import { ApiError } from '../models';
+import { NotificationService } from '../services/notification.service';
 
 const DEFAULT_MESSAGES: Record<number, string> = {
   0: 'Não foi possível conectar ao servidor. Verifique se a API está em execução.',
@@ -24,15 +26,25 @@ export function toApiError(error: HttpErrorResponse): ApiError {
   };
 }
 
-/** Normaliza qualquer falha HTTP para o contrato {@link ApiError} exposto pelo backend. */
-export const errorInterceptor: HttpInterceptorFn = (req, next) =>
-  next(req).pipe(
+/**
+ * Normaliza qualquer falha HTTP para o contrato {@link ApiError} exposto pelo backend.
+ * Falhas de infraestrutura (sem conexão / 5xx) são notificadas globalmente; erros de negócio
+ * (400/404) ficam a cargo de cada tela, que exibe a mensagem no contexto adequado.
+ */
+export const errorInterceptor: HttpInterceptorFn = (req, next) => {
+  const notification = inject(NotificationService);
+
+  return next(req).pipe(
     catchError((error: unknown) => {
       if (!(error instanceof HttpErrorResponse)) {
         return throwError(() => error);
       }
       const apiError = toApiError(error);
+      if (apiError.status === 0 || apiError.status >= 500) {
+        notification.error(apiError.message);
+      }
       console.error(`[HTTP ${apiError.status}] ${req.method} ${req.url}: ${apiError.message}`);
       return throwError(() => apiError);
     }),
   );
+};

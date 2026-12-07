@@ -10,6 +10,8 @@ import { Observable, finalize } from 'rxjs';
 
 import { ApiError, Event, EventRequest } from '../../../../core/models';
 import { EventService } from '../../../../core/services/event.service';
+import { NotificationService } from '../../../../core/services/notification.service';
+import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { toApiDateTime, toDateTimeLocal } from '../../utils/date-time.utils';
 import { EVENT_FIELD_LIMITS, futureOrPresentValidator, notBlankValidator } from '../../utils/event-validators';
@@ -34,6 +36,7 @@ const REQUIRED_MESSAGES: Record<EventField, string> = {
     MatButtonModule,
     MatIconModule,
     LoadingSpinnerComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './event-form.component.html',
   styleUrl: './event-form.component.scss',
@@ -42,6 +45,7 @@ export class EventFormComponent implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly eventService = inject(EventService);
   private readonly router = inject(Router);
+  private readonly notification = inject(NotificationService);
 
   /** Preenchido automaticamente pelo router (withComponentInputBinding) na rota /events/:id/edit. */
   readonly id = input<string>();
@@ -130,14 +134,19 @@ export class EventFormComponent implements OnInit {
     };
 
     const id = this.eventId();
-    const operation$: Observable<Event> =
-      this.isEdit() && id !== null
-        ? this.eventService.update(id, request)
-        : this.eventService.create(request);
+    const editing = this.isEdit() && id !== null;
+    const operation$: Observable<Event> = editing
+      ? this.eventService.update(id, request)
+      : this.eventService.create(request);
 
     this.saving.set(true);
     operation$.pipe(finalize(() => this.saving.set(false))).subscribe({
-      next: (event) => this.router.navigate(['/events', event.id]),
+      next: (event) => {
+        this.notification.success(
+          editing ? 'Evento atualizado com sucesso.' : 'Evento cadastrado com sucesso.',
+        );
+        this.router.navigate(['/events', event.id]);
+      },
       error: (err: ApiError) => this.handleSubmitError(err),
     });
   }
@@ -153,6 +162,9 @@ export class EventFormComponent implements OnInit {
 
   private handleSubmitError(err: ApiError): void {
     this.submitError.set(err.message);
+    if (err.status === 400 || err.status === 404) {
+      this.notification.error(err.message);
+    }
     for (const fieldError of err.fieldErrors ?? []) {
       const control = this.form.get(fieldError.field);
       if (control) {

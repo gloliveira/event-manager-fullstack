@@ -15,7 +15,9 @@ import { BehaviorSubject, catchError, combineLatest, filter, map, of, switchMap,
 
 import { ApiError, Event, PageQuery } from '../../../../core/models';
 import { EventService } from '../../../../core/services/event.service';
+import { NotificationService } from '../../../../core/services/notification.service';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { isPast } from '../../utils/date-time.utils';
 
@@ -37,6 +39,7 @@ const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
     MatCardModule,
     MatChipsModule,
     LoadingSpinnerComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './event-list.component.html',
   styleUrl: './event-list.component.scss',
@@ -46,6 +49,7 @@ export class EventListComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly dialog = inject(MatDialog);
+  private readonly notification = inject(NotificationService);
   private readonly refresh$ = new BehaviorSubject<void>(undefined);
 
   readonly displayedColumns = ['title', 'eventDateTime', 'location', 'actions'];
@@ -120,8 +124,14 @@ export class EventListComponent {
         switchMap(() => this.eventService.delete(event.id)),
       )
       .subscribe({
-        next: () => this.reload(),
-        error: (err: ApiError) => this.error.set(err.message),
+        next: () => {
+          this.notification.success(`Evento "${event.title}" excluído com sucesso.`);
+          this.reload();
+        },
+        error: (err: ApiError) => {
+          this.notification.error(err.message);
+          this.reload();
+        },
       });
   }
 
