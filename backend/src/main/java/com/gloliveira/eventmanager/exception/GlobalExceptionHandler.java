@@ -20,6 +20,22 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 
+/**
+ * Traduz exceções lançadas nos controllers para respostas {@link ErrorResponse} padronizadas.
+ *
+ * <table>
+ *     <caption>Mapeamento exceção → status</caption>
+ *     <tr><th>Exceção</th><th>Status</th></tr>
+ *     <tr><td>{@link ResourceNotFoundException}, {@link NoResourceFoundException}</td><td>404</td></tr>
+ *     <tr><td>Validação ({@link MethodArgumentNotValidException}), JSON inválido, parâmetro ou ordenação inválidos</td><td>400</td></tr>
+ *     <tr><td>{@link AuthenticationException} (login com credenciais inválidas)</td><td>401</td></tr>
+ *     <tr><td>{@link AccessDeniedException}</td><td>403</td></tr>
+ *     <tr><td>Método/media type não suportado</td><td>405 / 415</td></tr>
+ *     <tr><td>Qualquer outra exceção</td><td>500 (logada; detalhes nunca expostos ao cliente)</td></tr>
+ * </table>
+ * Erros de token nas rotas protegidas ocorrem nos filtros do Spring Security e são tratados em
+ * {@code RestAuthenticationEntryPoint}, com o mesmo formato.
+ */
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {

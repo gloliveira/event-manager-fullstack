@@ -5,6 +5,10 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDateTime;
 
+/**
+ * Representação pública de um evento. O flag {@code deleted} não é exposto, pois a API
+ * só retorna eventos ativos.
+ */
 @Schema(description = "Representacao de um evento")
 public record EventResponseDTO(
         Long id,
@@ -16,6 +20,7 @@ public record EventResponseDTO(
         LocalDateTime updatedAt
 ) {
 
+    /** Converte a entidade JPA no DTO de resposta (mapeamento manual, explícito e sem reflexão). */
     public static EventResponseDTO fromEntity(Event event) {
         return new EventResponseDTO(
                 event.getId(),

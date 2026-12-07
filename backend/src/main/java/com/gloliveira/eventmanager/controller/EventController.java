@@ -32,6 +32,20 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 
+/**
+ * Endpoints REST de eventos ({@code /api/events}).
+ * <p>
+ * Todas as rotas exigem token JWT ({@code Authorization: Bearer <token>}), regra aplicada em
+ * {@code SecurityConfig}. Respostas de sucesso:
+ * <ul>
+ *     <li>{@code GET /api/events} — 200 com {@link PageResponseDTO} (parâmetros {@code page}, {@code size}, {@code sort});</li>
+ *     <li>{@code GET /api/events/{id}} — 200;</li>
+ *     <li>{@code POST /api/events} — 201 com header {@code Location} apontando para o novo recurso;</li>
+ *     <li>{@code PUT /api/events/{id}} — 200;</li>
+ *     <li>{@code DELETE /api/events/{id}} — 204 (soft delete).</li>
+ * </ul>
+ * Erros (400, 401, 404) seguem o contrato {@link ErrorResponse}.
+ */
 @RestController
 @RequestMapping("/api/events")
 @RequiredArgsConstructor

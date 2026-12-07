@@ -20,7 +20,20 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 
 /**
- * Registros com {@code deleted = true} sao ignorados em todas as consultas JPA (soft delete).
+ * Evento cadastrado no sistema (tabela {@code events}, criada em {@code V1__create_events_table.sql}).
+ *
+ * <h2>Soft delete</h2>
+ * {@code @SQLRestriction("deleted = false")} faz o Hibernate acrescentar o filtro em <b>todas</b> as
+ * consultas da entidade ({@code findAll}, {@code findById}, consultas derivadas), então registros
+ * removidos ficam invisíveis para a aplicação sem que cada query precise lembrar disso.
+ *
+ * <h2>Auditoria</h2>
+ * {@code createdAt} e {@code updatedAt} são preenchidos pelos callbacks {@link #onCreate()} e
+ * {@link #onUpdate()}, independentemente do que o cliente envie.
+ *
+ * <h2>equals/hashCode</h2>
+ * Baseados apenas no {@code id} (e hashCode constante por classe), padrão seguro para entidades JPA
+ * cujo ID é gerado pelo banco: o objeto mantém o mesmo hash antes e depois de ser persistido.
  */
 @Entity
 @Table(name = "events")
@@ -59,6 +72,7 @@ public class Event {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    /** Executado pelo JPA antes do INSERT: define as duas datas de auditoria com o mesmo instante. */
     @PrePersist
     protected void onCreate() {
         LocalDateTime now = LocalDateTime.now();
@@ -66,6 +80,7 @@ public class Event {
         this.updatedAt = now;
     }
 
+    /** Executado pelo JPA antes de cada UPDATE (inclusive o soft delete). */
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = LocalDateTime.now();

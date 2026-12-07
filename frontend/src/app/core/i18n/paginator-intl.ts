@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { MatPaginatorIntl } from '@angular/material/paginator';
 
+/** Traduz os rótulos do `mat-paginator` para português (registrado em `app.config.ts`). */
 @Injectable()
 export class PtBrPaginatorIntl extends MatPaginatorIntl {
   override itemsPerPageLabel = 'Itens por página';

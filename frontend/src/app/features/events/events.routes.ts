@@ -1,5 +1,11 @@
 import { Routes } from '@angular/router';
 
+/**
+ * Rotas da feature de eventos (carregadas sob demanda a partir de `/events`, já protegidas pelo
+ * `authGuard` no nível superior). Cada página também é um chunk separado (`loadComponent`).
+ *
+ * A rota `new` vem antes de `:id` para não ser interpretada como um ID.
+ */
 export const EVENTS_ROUTES: Routes = [
   {
     path: '',

@@ -25,6 +25,17 @@ const DEFAULT_SORT = 'eventDateTime,asc';
 const SORTABLE_FIELDS = ['title', 'eventDateTime', 'location', 'createdAt'];
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
+/**
+ * Listagem paginada de eventos (`/events`).
+ *
+ * **Fonte da verdade na URL:** página, tamanho e ordenação ficam nos query params
+ * (`?page=1&size=20&sort=title,asc`). Mudanças no paginador/ordenação apenas navegam; a
+ * subscription em `queryParamMap` dispara a busca. Assim, F5, voltar do detalhe e compartilhar o link
+ * preservam o estado.
+ *
+ * O `switchMap` cancela requisições anteriores se o usuário trocar de página rapidamente,
+ * evitando respostas fora de ordem.
+ */
 @Component({
   selector: 'app-event-list',
   imports: [
@@ -135,6 +146,7 @@ export class EventListComponent {
       });
   }
 
+  /** Atualiza os query params omitindo valores padrão, para manter a URL limpa. */
   private navigate(changes: Partial<PageQuery>): void {
     const next = { ...this.query(), ...changes };
     this.router.navigate([], {
@@ -147,6 +159,7 @@ export class EventListComponent {
     });
   }
 
+  /** Lê e sanitiza os query params (valores manipulados na URL voltam ao padrão). */
   private toQuery(params: ParamMap): PageQuery {
     const page = Math.max(0, Number.parseInt(params.get('page') ?? '0', 10) || 0);
     const requestedSize = Number.parseInt(params.get('size') ?? '10', 10);

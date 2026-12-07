@@ -1,6 +1,12 @@
 import { Component, input } from '@angular/core';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
+/**
+ * Indicador de carregamento local (dentro de um card/página), usado na primeira carga dos dados.
+ * Para requisições em geral existe a barra de progresso global no `App`.
+ *
+ * @example <app-loading-spinner message="Carregando eventos..." />
+ */
 @Component({
   selector: 'app-loading-spinner',
   imports: [MatProgressSpinnerModule],
