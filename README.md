@@ -353,8 +353,22 @@ develop ──●──────●────────●─────
 | `feature/auth-security`    | Spring Security + JWT, login e guards no Angular |
 | `feature/event-filters`    | Filtros por título, local e data na listagem   |
 | `release/v1.0.0`           | Documentação final e preparação da release     |
+| `release/v1.1.0`           | Versão com autenticação JWT e filtros          |
 
-Os merges usam `--no-ff` para preservar o histórico de cada feature como um Pull Request, e a release é marcada com a tag anotada `v1.0.0`.
+Os merges usam `--no-ff` para preservar o histórico de cada feature como um Pull Request, e cada release é marcada com uma tag anotada (`v1.0.0`, `v1.1.0`).
+
+## Histórico de versões
+
+### v1.1.0
+
+- **Autenticação JWT** (Spring Security): `POST /api/auth/login`, rotas `/api/events` protegidas, tela `/login`, `authGuard` e interceptor de token. ⚠️ **Mudança de comportamento:** clientes que chamavam `/api/events` sem token passam a receber `401`.
+- **Filtros na listagem** por título, local e intervalo de datas (API e tela), com estado na URL.
+- Documentação interna (Javadoc/TSDoc, `package-info`) e 32 testes automatizados.
+- Ajustes: botão "Novo evento" duplicado removido da listagem; PDF de apresentação retirado do repositório.
+
+### v1.0.0
+
+- CRUD de eventos com paginação, soft delete, Flyway, Swagger e Docker Compose.
 
 ## Próximos passos
 
