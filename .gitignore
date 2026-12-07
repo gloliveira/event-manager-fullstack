@@ -32,6 +32,9 @@ frontend/coverage/
 npm-debug.log*
 yarn-error.log*
 
+# ===== Material de apresentacao (mantido fora do repositorio) =====
+docs/*.pdf
+
 # ===== Python (scripts temporarios) =====
 __pycache__/
 *.pyc
