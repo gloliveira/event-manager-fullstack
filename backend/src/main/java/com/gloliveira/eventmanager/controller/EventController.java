@@ -1,5 +1,6 @@
 package com.gloliveira.eventmanager.controller;
 
+import com.gloliveira.eventmanager.config.OpenApiConfig;
 import com.gloliveira.eventmanager.dto.request.EventRequestDTO;
 import com.gloliveira.eventmanager.dto.response.EventResponseDTO;
 import com.gloliveira.eventmanager.dto.response.PageResponseDTO;
@@ -10,6 +11,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +36,9 @@ import java.net.URI;
 @RequestMapping("/api/events")
 @RequiredArgsConstructor
 @Tag(name = "Eventos", description = "Gestão de eventos (CRUD com paginação e soft delete)")
+@SecurityRequirement(name = OpenApiConfig.BEARER_SCHEME)
+@ApiResponse(responseCode = "401", description = "Token ausente, inválido ou expirado",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
 public class EventController {
 
     private final EventService eventService;
