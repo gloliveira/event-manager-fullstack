@@ -16,3 +16,12 @@ spring:
 app:
   cors:
     allowed-origins: http://localhost:4200
+  security:
+    jwt:
+      secret: test-secret-key-for-integration-tests-0123456789
+      expiration-minutes: 15
+      issuer: event-manager-api-test
+    user:
+      username: tester
+      password: tester-pass
+      roles: ADMIN

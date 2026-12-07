@@ -1,0 +1,77 @@
+<section class="login-page">
+  <mat-card appearance="outlined" class="login-card">
+    <div class="brand">
+      <mat-icon class="brand-icon">event_available</mat-icon>
+      <h1>Event Manager</h1>
+      <p>Entre para gerenciar seus eventos</p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <mat-form-field appearance="outline">
+        <mat-label>Usuário</mat-label>
+        <mat-icon matPrefix>person</mat-icon>
+        <input matInput formControlName="username" autocomplete="username" required />
+        @if (form.controls.username.hasError('required')) {
+          <mat-error>O usuário é obrigatório</mat-error>
+        } @else if (form.controls.username.hasError('maxlength')) {
+          <mat-error>Máximo de 100 caracteres</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Senha</mat-label>
+        <mat-icon matPrefix>lock</mat-icon>
+        <input
+          matInput
+          formControlName="password"
+          [type]="hidePassword() ? 'password' : 'text'"
+          autocomplete="current-password"
+          required
+        />
+        <button
+          mat-icon-button
+          matSuffix
+          type="button"
+          (click)="togglePasswordVisibility()"
+          [attr.aria-label]="hidePassword() ? 'Mostrar senha' : 'Ocultar senha'"
+        >
+          <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+        </button>
+        @if (form.controls.password.hasError('required')) {
+          <mat-error>A senha é obrigatória</mat-error>
+        } @else if (form.controls.password.hasError('maxlength')) {
+          <mat-error>Máximo de 200 caracteres</mat-error>
+        }
+      </mat-form-field>
+
+      @if (errorMessage()) {
+        <div class="login-error" role="alert">
+          <mat-icon>error_outline</mat-icon>
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+
+      <button mat-flat-button type="submit" class="submit" [disabled]="submitting()">
+        @if (submitting()) {
+          <mat-spinner diameter="20" />
+          Entrando...
+        } @else {
+          <ng-container>
+            <mat-icon>login</mat-icon>
+            Entrar
+          </ng-container>
+        }
+      </button>
+    </form>
+
+    @if (demoCredentials) {
+      <div class="demo">
+        <div>
+          <strong>Acesso de demonstração</strong>
+          <span>usuário <code>{{ demoCredentials.username }}</code> · senha <code>{{ demoCredentials.password }}</code></span>
+        </div>
+        <button mat-stroked-button type="button" (click)="useDemoCredentials()">Preencher</button>
+      </div>
+    }
+  </mat-card>
+</section>

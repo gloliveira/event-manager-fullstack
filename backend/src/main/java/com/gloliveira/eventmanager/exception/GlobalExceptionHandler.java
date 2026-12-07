@@ -6,6 +6,8 @@ import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -18,6 +20,22 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 
+/**
+ * Traduz exceções lançadas nos controllers para respostas {@link ErrorResponse} padronizadas.
+ *
+ * <table>
+ *     <caption>Mapeamento exceção → status</caption>
+ *     <tr><th>Exceção</th><th>Status</th></tr>
+ *     <tr><td>{@link ResourceNotFoundException}, {@link NoResourceFoundException}</td><td>404</td></tr>
+ *     <tr><td>Validação ({@link MethodArgumentNotValidException}), JSON inválido, parâmetro, ordenação ou filtro ({@link InvalidFilterException}) inválidos</td><td>400</td></tr>
+ *     <tr><td>{@link AuthenticationException} (login com credenciais inválidas)</td><td>401</td></tr>
+ *     <tr><td>{@link AccessDeniedException}</td><td>403</td></tr>
+ *     <tr><td>Método/media type não suportado</td><td>405 / 415</td></tr>
+ *     <tr><td>Qualquer outra exceção</td><td>500 (logada; detalhes nunca expostos ao cliente)</td></tr>
+ * </table>
+ * Erros de token nas rotas protegidas ocorrem nos filtros do Spring Security e são tratados em
+ * {@code RestAuthenticationEntryPoint}, com o mesmo formato.
+ */
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -25,6 +43,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
         return build(HttpStatus.NOT_FOUND, ex.getMessage(), request, null);
+    }
+
+    /** Filtros de consulta incoerentes (ex.: data inicial depois da final). */
+    @ExceptionHandler(InvalidFilterException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidFilter(InvalidFilterException ex, HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request, null);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -63,6 +87,22 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleMediaType(HttpMediaTypeNotSupportedException ex, HttpServletRequest request) {
         return build(HttpStatus.UNSUPPORTED_MEDIA_TYPE, ex.getMessage(), request, null);
+    }
+
+    /**
+     * Falha no login ({@code BadCredentialsException} e afins). A mensagem é propositalmente genérica
+     * para não revelar se o usuário existe (evita enumeração de usuários).
+     */
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException ex, HttpServletRequest request) {
+        log.warn("Falha de autenticação em {}: {}", request.getRequestURI(), ex.getClass().getSimpleName());
+        return build(HttpStatus.UNAUTHORIZED, "Usuário ou senha inválidos.", request, null);
+    }
+
+    /** Usuário autenticado sem o papel necessário (ex.: regras com {@code @PreAuthorize}). */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        return build(HttpStatus.FORBIDDEN, "Você não tem permissão para acessar este recurso.", request, null);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

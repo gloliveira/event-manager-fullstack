@@ -1,5 +1,7 @@
 package com.gloliveira.eventmanager.controller;
 
+import com.gloliveira.eventmanager.config.OpenApiConfig;
+import com.gloliveira.eventmanager.dto.request.EventFilterDTO;
 import com.gloliveira.eventmanager.dto.request.EventRequestDTO;
 import com.gloliveira.eventmanager.dto.response.EventResponseDTO;
 import com.gloliveira.eventmanager.dto.response.PageResponseDTO;
@@ -10,6 +12,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,22 +33,47 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 
+/**
+ * Endpoints REST de eventos ({@code /api/events}).
+ * <p>
+ * Todas as rotas exigem token JWT ({@code Authorization: Bearer <token>}), regra aplicada em
+ * {@code SecurityConfig}. Respostas de sucesso:
+ * <ul>
+ *     <li>{@code GET /api/events} — 200 com {@link PageResponseDTO} (parâmetros {@code page}, {@code size},
+ *     {@code sort} e os filtros opcionais de {@link EventFilterDTO}: {@code title}, {@code location},
+ *     {@code dateFrom}, {@code dateTo});</li>
+ *     <li>{@code GET /api/events/{id}} — 200;</li>
+ *     <li>{@code POST /api/events} — 201 com header {@code Location} apontando para o novo recurso;</li>
+ *     <li>{@code PUT /api/events/{id}} — 200;</li>
+ *     <li>{@code DELETE /api/events/{id}} — 204 (soft delete).</li>
+ * </ul>
+ * Erros (400, 401, 404) seguem o contrato {@link ErrorResponse}.
+ */
 @RestController
 @RequestMapping("/api/events")
 @RequiredArgsConstructor
 @Tag(name = "Eventos", description = "Gestão de eventos (CRUD com paginação e soft delete)")
+@SecurityRequirement(name = OpenApiConfig.BEARER_SCHEME)
+@ApiResponse(responseCode = "401", description = "Token ausente, inválido ou expirado",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
 public class EventController {
 
     private final EventService eventService;
 
     @GetMapping
-    @Operation(summary = "Lista eventos ativos de forma paginada",
-            description = "Ordenação padrão por eventDateTime ascendente. Ex.: ?page=0&size=10&sort=title,asc")
-    @ApiResponse(responseCode = "200", description = "Página de eventos")
+    @Operation(summary = "Lista eventos ativos de forma paginada, com filtros opcionais",
+            description = "Ordenação padrão por eventDateTime ascendente. Filtros opcionais (combinados com AND): "
+                    + "title e location (trecho, sem diferenciar maiúsculas/minúsculas) e dateFrom/dateTo "
+                    + "(intervalo de dias, inclusivo, yyyy-MM-dd). "
+                    + "Ex.: ?title=angular&location=são paulo&dateFrom=2027-03-01&dateTo=2027-03-31&page=0&size=10&sort=title,asc")
+    @ApiResponse(responseCode = "200", description = "Página de eventos (o total considera apenas os eventos filtrados)")
+    @ApiResponse(responseCode = "400", description = "Filtro inválido (ex.: dateFrom posterior a dateTo, data mal formatada)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<PageResponseDTO<EventResponseDTO>> findAll(
+            @ParameterObject @Valid EventFilterDTO filter,
             @ParameterObject
             @PageableDefault(size = 10, sort = "eventDateTime", direction = Sort.Direction.ASC) Pageable pageable) {
-        return ResponseEntity.ok(PageResponseDTO.from(eventService.findAll(pageable)));
+        return ResponseEntity.ok(PageResponseDTO.from(eventService.findAll(filter, pageable)));
     }
 
     @GetMapping("/{id}")

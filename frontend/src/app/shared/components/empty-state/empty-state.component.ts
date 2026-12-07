@@ -1,6 +1,14 @@
 import { Component, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 
+/**
+ * Estado vazio/erro reutilizável: ícone, título, mensagem e ações projetadas via `<ng-content>`.
+ *
+ * @example
+ * <app-empty-state icon="event_busy" title="Nenhum evento">
+ *   <a mat-flat-button routerLink="/events/new">Cadastrar</a>
+ * </app-empty-state>
+ */
 @Component({
   selector: 'app-empty-state',
   imports: [MatIconModule],

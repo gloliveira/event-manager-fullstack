@@ -4,6 +4,7 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/d
 import { MatIconModule } from '@angular/material/icon';
 import { Observable, map } from 'rxjs';
 
+/** Textos exibidos no diálogo de confirmação. */
 export interface ConfirmDialogData {
   title: string;
   message: string;
@@ -11,6 +12,10 @@ export interface ConfirmDialogData {
   cancelText?: string;
 }
 
+/**
+ * Diálogo genérico de confirmação para ações destrutivas (ex.: excluir evento).
+ * Use o helper estático {@link ConfirmDialogComponent.open}, que já devolve um `Observable<boolean>`.
+ */
 @Component({
   selector: 'app-confirm-dialog',
   imports: [MatDialogModule, MatButtonModule, MatIconModule],
@@ -47,6 +52,15 @@ export interface ConfirmDialogData {
 export class ConfirmDialogComponent {
   readonly data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
 
+  /**
+   * Abre o diálogo e emite `true` somente se o usuário confirmar
+   * (cancelar, ESC ou clique fora emitem `false`).
+   *
+   * @example
+   * ConfirmDialogComponent.open(dialog, { title: 'Excluir', message: 'Confirma?' })
+   *   .pipe(filter(Boolean), switchMap(() => service.delete(id)))
+   *   .subscribe();
+   */
   static open(dialog: MatDialog, data: ConfirmDialogData): Observable<boolean> {
     return dialog
       .open<ConfirmDialogComponent, ConfirmDialogData, boolean>(ConfirmDialogComponent, {

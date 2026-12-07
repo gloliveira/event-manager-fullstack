@@ -17,6 +17,11 @@ import { EmptyStateComponent } from '../../../../shared/components/empty-state/e
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { isPast } from '../../utils/date-time.utils';
 
+/**
+ * Detalhes de um evento (`/events/:id`), incluindo dados de auditoria (`createdAt`/`updatedAt`)
+ * e ações de editar e excluir (com confirmação). IDs inválidos ou eventos removidos exibem um
+ * estado de "não encontrado" em vez de quebrar a tela.
+ */
 @Component({
   selector: 'app-event-detail',
   imports: [
