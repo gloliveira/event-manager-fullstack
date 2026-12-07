@@ -8,6 +8,7 @@ import com.gloliveira.eventmanager.exception.InvalidFilterException;
 import com.gloliveira.eventmanager.exception.ResourceNotFoundException;
 import com.gloliveira.eventmanager.repository.EventRepository;
 import com.gloliveira.eventmanager.repository.EventSpecifications;
+import com.gloliveira.eventmanager.security.CurrentUserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -18,13 +19,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDateTime;
+
 /**
  * Regras de negócio do CRUD de eventos.
  * <p>
  * Pontos importantes:
  * <ul>
- *     <li><b>Soft delete</b>: {@link #delete(Long)} apenas marca {@code deleted = true}; o registro
- *     permanece no banco para histórico/auditoria e some das consultas pelo filtro da entidade;</li>
+ *     <li><b>Soft delete</b>: {@link #delete(Long)} marca {@code deleted = true} e preenche
+ *     {@code deletedAt}/{@code deletedBy} com o instante e o username do JWT; o registro permanece
+ *     no banco e some das consultas pelo filtro da entidade;</li>
+ *     <li><b>Auditoria de usuário</b>: {@code createdBy}/{@code updatedBy} vêm do
+ *     {@link CurrentUserService} (subject do token);</li>
  *     <li><b>Somente eventos ativos</b> podem ser lidos, alterados ou excluídos; os demais geram
  *     {@link ResourceNotFoundException} (HTTP 404);</li>
  *     <li><b>Normalização</b>: textos são gravados sem espaços nas bordas e descrição vazia vira {@code null}.</li>
@@ -39,6 +45,7 @@ public class EventService {
     static final Sort DEFAULT_SORT = Sort.by(Sort.Direction.ASC, "eventDateTime");
 
     private final EventRepository eventRepository;
+    private final CurrentUserService currentUserService;
 
     /**
      * Lista eventos ativos de forma paginada, sem filtros.
@@ -88,10 +95,13 @@ public class EventService {
      */
     @Transactional
     public EventResponseDTO create(EventRequestDTO request) {
+        String username = currentUserService.requireUsername();
         Event event = new Event();
         applyRequest(event, request);
+        event.setCreatedBy(username);
+        event.setUpdatedBy(username);
         Event saved = eventRepository.save(event);
-        log.info("Evento criado: id={}", saved.getId());
+        log.info("Evento criado: id={} by={}", saved.getId(), username);
         return EventResponseDTO.fromEntity(saved);
     }
 
@@ -104,24 +114,31 @@ public class EventService {
      */
     @Transactional
     public EventResponseDTO update(Long id, EventRequestDTO request) {
+        String username = currentUserService.requireUsername();
         Event event = getActiveEvent(id);
         applyRequest(event, request);
+        event.setUpdatedBy(username);
         Event saved = eventRepository.saveAndFlush(event);
-        log.info("Evento atualizado: id={}", saved.getId());
+        log.info("Evento atualizado: id={} by={}", saved.getId(), username);
         return EventResponseDTO.fromEntity(saved);
     }
 
     /**
-     * Remove logicamente um evento (soft delete). Excluir duas vezes resulta em 404 na segunda chamada.
+     * Remove logicamente um evento (soft delete), registrando {@code deletedAt} e {@code deletedBy}.
+     * Excluir duas vezes resulta em 404 na segunda chamada.
      *
      * @throws ResourceNotFoundException se o evento não existir ou já tiver sido removido
      */
     @Transactional
     public void delete(Long id) {
+        String username = currentUserService.requireUsername();
         Event event = getActiveEvent(id);
         event.setDeleted(true);
+        event.setDeletedAt(LocalDateTime.now());
+        event.setDeletedBy(username);
+        event.setUpdatedBy(username);
         eventRepository.save(event);
-        log.info("Evento removido logicamente (soft delete): id={}", id);
+        log.info("Evento removido logicamente (soft delete): id={} by={}", id, username);
     }
 
     /**

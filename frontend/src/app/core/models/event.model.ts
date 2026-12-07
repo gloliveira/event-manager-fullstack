@@ -9,6 +9,10 @@ export interface Event {
   description?: string | null;
   eventDateTime: string;
   location: string;
+  /** Username (JWT) de quem criou. Pode ser nulo em registros antigos. */
+  createdBy?: string | null;
+  /** Username da última alteração. */
+  updatedBy?: string | null;
   createdAt: string;
   updatedAt: string;
 }

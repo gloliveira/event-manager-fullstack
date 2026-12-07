@@ -7,6 +7,7 @@ import com.gloliveira.eventmanager.dto.response.EventResponseDTO;
 import com.gloliveira.eventmanager.exception.InvalidFilterException;
 import com.gloliveira.eventmanager.exception.ResourceNotFoundException;
 import com.gloliveira.eventmanager.repository.EventRepository;
+import com.gloliveira.eventmanager.security.CurrentUserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -42,6 +43,9 @@ class EventServiceTest {
     @Mock
     private EventRepository eventRepository;
 
+    @Mock
+    private CurrentUserService currentUserService;
+
     @InjectMocks
     private EventService eventService;
 
@@ -58,9 +62,12 @@ class EventServiceTest {
                 .eventDateTime(futureDate)
                 .location("Brasilia/DF")
                 .deleted(false)
+                .createdBy("tester")
+                .updatedBy("tester")
                 .createdAt(LocalDateTime.now().minusDays(1))
                 .updatedAt(LocalDateTime.now().minusDays(1))
                 .build();
+        org.mockito.Mockito.lenient().when(currentUserService.requireUsername()).thenReturn("tester");
     }
 
     @Test
@@ -84,6 +91,9 @@ class EventServiceTest {
         assertThat(persisted.getLocation()).isEqualTo("Brasilia/DF");
         assertThat(persisted.getEventDateTime()).isEqualTo(futureDate);
         assertThat(persisted.isDeleted()).isFalse();
+        assertThat(persisted.getCreatedBy()).isEqualTo("tester");
+        assertThat(persisted.getUpdatedBy()).isEqualTo("tester");
+        assertThat(response.createdBy()).isEqualTo("tester");
     }
 
     @Test
@@ -119,7 +129,7 @@ class EventServiceTest {
     }
 
     @Test
-    @DisplayName("Deve aplicar soft delete marcando deleted = true sem remover fisicamente")
+    @DisplayName("Deve aplicar soft delete com deletedAt/deletedBy do usuario autenticado")
     void shouldSoftDeleteEvent() {
         when(eventRepository.findById(1L)).thenReturn(Optional.of(existingEvent));
 
@@ -127,7 +137,11 @@ class EventServiceTest {
 
         ArgumentCaptor<Event> captor = ArgumentCaptor.forClass(Event.class);
         verify(eventRepository).save(captor.capture());
-        assertThat(captor.getValue().isDeleted()).isTrue();
+        Event deleted = captor.getValue();
+        assertThat(deleted.isDeleted()).isTrue();
+        assertThat(deleted.getDeletedAt()).isNotNull();
+        assertThat(deleted.getDeletedBy()).isEqualTo("tester");
+        assertThat(deleted.getUpdatedBy()).isEqualTo("tester");
         verify(eventRepository, never()).delete(any(Event.class));
         verify(eventRepository, never()).deleteById(any());
     }
@@ -156,6 +170,7 @@ class EventServiceTest {
         assertThat(response.description()).isNull();
         assertThat(response.eventDateTime()).isEqualTo(newDate);
         assertThat(response.location()).isEqualTo("Sao Paulo/SP");
+        assertThat(response.updatedBy()).isEqualTo("tester");
     }
 
     @Test

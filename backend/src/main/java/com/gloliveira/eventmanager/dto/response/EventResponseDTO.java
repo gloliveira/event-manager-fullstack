@@ -6,8 +6,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 
 /**
- * Representação pública de um evento. O flag {@code deleted} não é exposto, pois a API
- * só retorna eventos ativos.
+ * Representação pública de um evento. Os campos {@code deleted}/{@code deletedAt}/{@code deletedBy}
+ * não são expostos, pois a API só retorna eventos ativos (soft delete).
  */
 @Schema(description = "Representacao de um evento")
 public record EventResponseDTO(
@@ -16,6 +16,8 @@ public record EventResponseDTO(
         String description,
         LocalDateTime eventDateTime,
         String location,
+        String createdBy,
+        String updatedBy,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {
@@ -28,6 +30,8 @@ public record EventResponseDTO(
                 event.getDescription(),
                 event.getEventDateTime(),
                 event.getLocation(),
+                event.getCreatedBy(),
+                event.getUpdatedBy(),
                 event.getCreatedAt(),
                 event.getUpdatedAt()
         );

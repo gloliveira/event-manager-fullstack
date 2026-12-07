@@ -62,8 +62,16 @@
             <dd>#{{ event.id }}</dd>
           </div>
           <div>
+            <dt>Criado por</dt>
+            <dd>{{ event.createdBy || '—' }}</dd>
+          </div>
+          <div>
             <dt>Criado em</dt>
             <dd>{{ event.createdAt | date: 'dd/MM/yyyy HH:mm:ss' }}</dd>
+          </div>
+          <div>
+            <dt>Atualizado por</dt>
+            <dd>{{ event.updatedBy || '—' }}</dd>
           </div>
           <div>
             <dt>Atualizado em</dt>
