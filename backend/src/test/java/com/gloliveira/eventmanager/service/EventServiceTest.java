@@ -1,8 +1,10 @@
 package com.gloliveira.eventmanager.service;
 
 import com.gloliveira.eventmanager.domain.entity.Event;
+import com.gloliveira.eventmanager.dto.request.EventFilterDTO;
 import com.gloliveira.eventmanager.dto.request.EventRequestDTO;
 import com.gloliveira.eventmanager.dto.response.EventResponseDTO;
+import com.gloliveira.eventmanager.exception.InvalidFilterException;
 import com.gloliveira.eventmanager.exception.ResourceNotFoundException;
 import com.gloliveira.eventmanager.repository.EventRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,6 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -17,7 +20,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -26,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -156,15 +162,38 @@ class EventServiceTest {
     @DisplayName("Deve aplicar ordenacao padrao por eventDateTime quando nenhuma ordenacao for informada")
     void shouldApplyDefaultSortWhenUnsorted() {
         Pageable unsorted = PageRequest.of(0, 10);
-        when(eventRepository.findAll(any(Pageable.class)))
+        when(eventRepository.findAll(ArgumentMatchers.<Specification<Event>>any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(existingEvent), PageRequest.of(0, 10, EventService.DEFAULT_SORT), 1));
 
         Page<EventResponseDTO> page = eventService.findAll(unsorted);
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(eventRepository).findAll(captor.capture());
+        verify(eventRepository).findAll(ArgumentMatchers.<Specification<Event>>any(), captor.capture());
         assertThat(captor.getValue().getSort()).isEqualTo(EventService.DEFAULT_SORT);
         assertThat(page.getTotalElements()).isEqualTo(1);
         assertThat(page.getContent()).extracting(EventResponseDTO::title).containsExactly("Tech Conference");
+    }
+
+    @Test
+    @DisplayName("Deve rejeitar com InvalidFilterException o intervalo de datas invertido, sem consultar o banco")
+    void shouldRejectInvertedDateRange() {
+        EventFilterDTO inverted = new EventFilterDTO(null, null, LocalDate.of(2027, 3, 31), LocalDate.of(2027, 3, 1));
+
+        assertThatThrownBy(() -> eventService.findAll(inverted, PageRequest.of(0, 10)))
+                .isInstanceOf(InvalidFilterException.class)
+                .hasMessageContaining("dateTo");
+        verifyNoInteractions(eventRepository);
+    }
+
+    @Test
+    @DisplayName("Deve aceitar filtro nulo e intervalo de um unico dia (dateFrom = dateTo)")
+    void shouldAcceptNullFilterAndSingleDayRange() {
+        when(eventRepository.findAll(ArgumentMatchers.<Specification<Event>>any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(existingEvent)));
+        LocalDate day = LocalDate.of(2027, 3, 15);
+
+        assertThat(eventService.findAll(null, PageRequest.of(0, 10)).getContent()).hasSize(1);
+        assertThat(eventService.findAll(new EventFilterDTO(null, null, day, day), PageRequest.of(0, 10)).getContent())
+                .hasSize(1);
     }
 }

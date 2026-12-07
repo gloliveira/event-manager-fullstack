@@ -13,6 +13,18 @@ export function toApiDateTime(value: string): string {
   return value.length === 16 ? `${value}:00` : value;
 }
 
+/**
+ * Indica se o texto é uma data real no formato `yyyy-MM-dd` (rejeita `2040-02-31`, `15/03/2040`, etc.).
+ * Faz o "round-trip" por UTC porque `Date` aceita dias fora do mês e os normaliza silenciosamente.
+ */
+export function isValidIsoDate(value: string | null | undefined): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 export function isPast(value: string): boolean {
   return new Date(value).getTime() < Date.now();
 }

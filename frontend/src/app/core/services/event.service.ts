@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { EVENTS_API_URL } from '../config/api.config';
-import { Event, EventRequest, PageQuery, PageResponse } from '../models';
+import { Event, EventFilter, EventRequest, PageQuery, PageResponse } from '../models';
 
 /**
  * Cliente HTTP da API de eventos (`/api/events`).
@@ -19,13 +19,25 @@ export class EventService {
   private readonly baseUrl = inject(EVENTS_API_URL);
 
   /**
-   * Lista eventos ativos com paginação no servidor.
-   * @param query página (base 0), tamanho e ordenação no formato `campo,direcao` (ex.: `title,asc`)
+   * Lista eventos ativos com paginação e filtros no servidor.
+   *
+   * Filtros vazios não são enviados. O total retornado (`totalElements`) considera apenas os
+   * eventos que atendem aos filtros.
+   *
+   * @param query página (base 0), tamanho, ordenação no formato `campo,direcao` (ex.: `title,asc`)
+   *              e filtros opcionais de título, local e intervalo de datas
    */
-  list({ page, size, sort }: PageQuery): Observable<PageResponse<Event>> {
+  list(query: PageQuery & EventFilter): Observable<PageResponse<Event>> {
+    const { page, size, sort, title, location, dateFrom, dateTo } = query;
     let params = new HttpParams().set('page', page).set('size', size);
     if (sort) {
       params = params.set('sort', sort);
+    }
+    const filters: EventFilter = { title, location, dateFrom, dateTo };
+    for (const [key, value] of Object.entries(filters)) {
+      if (value?.trim()) {
+        params = params.set(key, value.trim());
+      }
     }
     return this.http.get<PageResponse<Event>>(this.baseUrl, { params });
   }

@@ -2,18 +2,77 @@
   <div>
     <h1>Eventos</h1>
     <p class="subtitle">
-      @if (totalElements() > 0) {
+      @if (hasFilters()) {
+        @if (loading()) {
+          Buscando eventos...
+        } @else if (totalElements() > 0) {
+          {{ totalElements() }} evento(s) encontrado(s)
+        } @else {
+          Nenhum evento encontrado
+        }
+      } @else if (totalElements() > 0) {
         {{ totalElements() }} evento(s) cadastrado(s)
       } @else {
         Gerencie os eventos cadastrados
       }
     </p>
   </div>
-  <a mat-flat-button routerLink="/events/new">
-    <mat-icon>add</mat-icon>
-    Novo evento
-  </a>
 </header>
+
+<mat-card appearance="outlined" class="filter-card">
+  <form [formGroup]="filterForm" class="filters" role="search" aria-label="Filtrar eventos" novalidate>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="field-title">
+      <mat-label>Título</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input
+        matInput
+        type="search"
+        formControlName="title"
+        placeholder="Buscar por título"
+        autocomplete="off"
+        [attr.maxlength]="filterLimits.title"
+      />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="field-location">
+      <mat-label>Local</mat-label>
+      <mat-icon matPrefix>place</mat-icon>
+      <input
+        matInput
+        type="search"
+        formControlName="location"
+        placeholder="Buscar por local"
+        autocomplete="off"
+        [attr.maxlength]="filterLimits.location"
+      />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="field-date">
+      <mat-label>Data inicial</mat-label>
+      <input matInput type="date" formControlName="dateFrom" [max]="filterForm.controls.dateTo.value || null" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="field-date">
+      <mat-label>Data final</mat-label>
+      <input matInput type="date" formControlName="dateTo" [min]="filterForm.controls.dateFrom.value || null" />
+    </mat-form-field>
+
+    <button
+      mat-stroked-button
+      type="button"
+      class="clear-button"
+      (click)="clearFilters()"
+      [disabled]="!hasFilters() && filterForm.pristine"
+    >
+      <mat-icon>filter_alt_off</mat-icon>
+      Limpar
+    </button>
+  </form>
+
+  @if (filterForm.hasError('dateRange')) {
+    <p class="filter-error" role="alert">A data final deve ser igual ou posterior à data inicial.</p>
+  }
+</mat-card>
 
 <mat-card appearance="outlined" class="table-card">
   @if (loading() && events().length === 0) {
@@ -28,6 +87,17 @@
       <button mat-stroked-button (click)="reload()">
         <mat-icon>refresh</mat-icon>
         Tentar novamente
+      </button>
+    </app-empty-state>
+  } @else if (events().length === 0 && hasFilters()) {
+    <app-empty-state
+      icon="search_off"
+      title="Nenhum evento encontrado"
+      message="Nenhum evento corresponde aos filtros informados. Ajuste a busca ou limpe os filtros."
+    >
+      <button mat-stroked-button (click)="clearFilters()">
+        <mat-icon>filter_alt_off</mat-icon>
+        Limpar filtros
       </button>
     </app-empty-state>
   } @else if (events().length === 0) {

@@ -18,6 +18,14 @@ src/app/
     └── events/           # Listagem paginada, detalhes e formulário reativo (lazy loading)
 ```
 
+## Listagem e filtros
+
+`/events` filtra por **título**, **local** e **intervalo de datas** (combinados). Tudo fica nos query
+params (`?title=angular&location=online&dateFrom=2027-03-01&dateTo=2027-03-31&page=1`), então F5, o
+botão voltar e links compartilhados preservam a busca. Os campos de texto consultam o servidor 400 ms
+depois da última tecla; qualquer mudança volta para a primeira página. Data inicial maior que a final
+mostra o erro no formulário e não dispara a consulta.
+
 ## Autenticação
 
 - `/login` autentica em `POST /api/auth/login` e guarda a sessão (token, usuário, expiração).
