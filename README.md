@@ -354,16 +354,21 @@ develop ──●──────●────────●─────
 | `feature/event-filters`    | Filtros por título, local e data na listagem   |
 | `release/v1.0.0`           | Documentação final e preparação da release     |
 | `release/v1.1.0`           | Versão com autenticação JWT e filtros          |
+| `release/v1.1.1`           | Correção de manutenção (limpeza de arquivos)   |
 
-Os merges usam `--no-ff` para preservar o histórico de cada feature como um Pull Request, e cada release é marcada com uma tag anotada (`v1.0.0`, `v1.1.0`).
+Os merges usam `--no-ff` para preservar o histórico de cada feature como um Pull Request, e cada release é marcada com uma tag anotada (`v1.0.0`, `v1.1.0`, `v1.1.1`).
 
 ## Histórico de versões
+
+### v1.1.1
+
+- Manutenção: removidos os arquivos `package-info.java` (apenas comentários de pacote). Sem mudança de comportamento nem de API.
 
 ### v1.1.0
 
 - **Autenticação JWT** (Spring Security): `POST /api/auth/login`, rotas `/api/events` protegidas, tela `/login`, `authGuard` e interceptor de token. ⚠️ **Mudança de comportamento:** clientes que chamavam `/api/events` sem token passam a receber `401`.
 - **Filtros na listagem** por título, local e intervalo de datas (API e tela), com estado na URL.
-- Documentação interna (Javadoc/TSDoc, `package-info`) e 32 testes automatizados.
+- Documentação interna (Javadoc/TSDoc) e 32 testes automatizados.
 - Ajustes: botão "Novo evento" duplicado removido da listagem; PDF de apresentação retirado do repositório.
 
 ### v1.0.0
