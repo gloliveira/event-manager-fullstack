@@ -363,7 +363,7 @@ Os merges usam `--no-ff` para preservar o histórico de cada feature como um Pul
 
 - **Autenticação JWT** (Spring Security): `POST /api/auth/login`, rotas `/api/events` protegidas, tela `/login`, `authGuard` e interceptor de token. ⚠️ **Mudança de comportamento:** clientes que chamavam `/api/events` sem token passam a receber `401`.
 - **Filtros na listagem** por título, local e intervalo de datas (API e tela), com estado na URL.
-- Documentação interna (Javadoc/TSDoc, `package-info`) e 32 testes automatizados.
+- Documentação interna (Javadoc/TSDoc) e 32 testes automatizados.
 - Ajustes: botão "Novo evento" duplicado removido da listagem; PDF de apresentação retirado do repositório.
 
 ### v1.0.0
