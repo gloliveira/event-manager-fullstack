@@ -1,0 +1,99 @@
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+
+  h1 {
+    margin: 0;
+    font: var(--mat-sys-headline-medium);
+  }
+
+  .subtitle {
+    margin: 4px 0 0;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.table-card {
+  overflow: hidden;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  transition: opacity 150ms ease;
+
+  &.refreshing {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+}
+
+table {
+  width: 100%;
+  min-width: 560px;
+}
+
+.title-link {
+  display: block;
+  color: var(--mat-sys-primary);
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.description {
+  display: block;
+  max-width: 360px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.85rem;
+}
+
+.date-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.chip-past {
+  --mat-chip-label-text-size: 0.7rem;
+  --mat-chip-container-height: 22px;
+}
+
+tr.past td {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.actions-header,
+.actions-cell {
+  text-align: right;
+  white-space: nowrap;
+  width: 1%;
+}
+
+.delete mat-icon {
+  color: var(--mat-sys-error);
+}
+
+@media (max-width: 600px) {
+  .mat-column-location {
+    display: none;
+  }
+
+  table {
+    min-width: 0;
+  }
+
+  .description {
+    max-width: 160px;
+  }
+}
