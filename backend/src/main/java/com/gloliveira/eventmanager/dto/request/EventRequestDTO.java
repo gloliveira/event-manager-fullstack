@@ -8,6 +8,18 @@ import jakarta.validation.constraints.Size;
 
 import java.time.LocalDateTime;
 
+/**
+ * Payload de criação ({@code POST}) e atualização ({@code PUT}) de eventos.
+ * <p>
+ * As restrições espelham as colunas da migration V1 (100/1000/200 caracteres) e são replicadas no
+ * Reactive Form do frontend. Campos de controle ({@code id}, {@code deleted}, auditoria) não fazem
+ * parte do DTO, impedindo que o cliente os altere (proteção contra <i>mass assignment</i>).
+ *
+ * @param title         título (obrigatório, até 100 caracteres)
+ * @param description   descrição opcional (até 1000 caracteres)
+ * @param eventDateTime data/hora local do evento, no presente ou futuro
+ * @param location      local (obrigatório, até 200 caracteres)
+ */
 @Schema(description = "Dados para criação/atualização de um evento")
 public record EventRequestDTO(
 

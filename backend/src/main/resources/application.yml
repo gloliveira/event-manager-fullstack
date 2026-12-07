@@ -39,6 +39,17 @@ server:
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+  security:
+    jwt:
+      # Chave HMAC (HS256) com no minimo 32 bytes. O valor padrao serve apenas para desenvolvimento.
+      secret: ${JWT_SECRET:dev-only-secret-change-me-in-production-32b+}
+      expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}
+      issuer: ${JWT_ISSUER:event-manager-api}
+    # Usuario seed em memoria para demonstracao (sem cadastro de usuarios nesta versao).
+    user:
+      username: ${APP_USER_USERNAME:admin}
+      password: ${APP_USER_PASSWORD:admin123}
+      roles: ADMIN
 
 springdoc:
   api-docs:

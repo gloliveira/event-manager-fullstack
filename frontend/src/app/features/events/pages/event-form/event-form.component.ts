@@ -25,6 +25,15 @@ const REQUIRED_MESSAGES: Record<EventField, string> = {
   location: 'O local é obrigatório',
 };
 
+/**
+ * Formulário reativo de criação (`/events/new`) e edição (`/events/:id/edit`).
+ *
+ * - Validações espelham o `EventRequestDTO` do backend (obrigatórios, 100/1000/200 caracteres,
+ *   data no presente ou futuro), com contador de caracteres e mensagem por campo;
+ * - se o backend ainda assim rejeitar (400), os `fieldErrors` são aplicados nos controles
+ *   correspondentes como erro `server`;
+ * - o modo (criação/edição) é derivado da presença do parâmetro de rota `id`.
+ */
 @Component({
   selector: 'app-event-form',
   imports: [
@@ -90,6 +99,7 @@ export class EventFormComponent implements OnInit {
       });
   }
 
+  /** Mensagem de erro do campo, priorizando obrigatoriedade > tamanho > data > erro do servidor. */
   errorMessage(field: EventField): string | null {
     const control = this.form.controls[field];
     const errors = control.errors;
@@ -118,6 +128,7 @@ export class EventFormComponent implements OnInit {
     return this.form.controls[field].value.length;
   }
 
+  /** Valida, normaliza os textos (trim, descrição vazia vira `null`) e envia POST ou PUT. */
   submit(): void {
     this.submitError.set(null);
     if (this.form.invalid) {
@@ -160,6 +171,7 @@ export class EventFormComponent implements OnInit {
     });
   }
 
+  /** Exibe a mensagem geral e associa cada `fieldError` do backend ao controle correspondente. */
   private handleSubmitError(err: ApiError): void {
     this.submitError.set(err.message);
     if (err.status === 400 || err.status === 404) {

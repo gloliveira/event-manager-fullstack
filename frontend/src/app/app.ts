@@ -5,6 +5,10 @@ import { RouterOutlet } from '@angular/router';
 import { LoadingService } from './core/services/loading.service';
 import { NavbarComponent } from './shared/components/navbar/navbar.component';
 
+/**
+ * Shell da aplicação: navbar, barra de progresso global (ligada ao `LoadingService`)
+ * e o `router-outlet` onde as features são renderizadas.
+ */
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, NavbarComponent, MatProgressBarModule],

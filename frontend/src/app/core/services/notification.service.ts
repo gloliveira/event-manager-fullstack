@@ -3,6 +3,12 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 
 type NotificationType = 'success' | 'error' | 'info';
 
+/**
+ * Notificações de feedback (toasts) sobre o `MatSnackBar`.
+ *
+ * Centraliza duração, posição e estilo por tipo (classes `snackbar-*` em `styles.scss`);
+ * erros usam `politeness: 'assertive'` para serem anunciados imediatamente por leitores de tela.
+ */
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
   private readonly snackBar = inject(MatSnackBar);

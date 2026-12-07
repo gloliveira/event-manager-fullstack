@@ -12,6 +12,11 @@ const DEFAULT_MESSAGES: Record<number, string> = {
   500: 'Erro interno no servidor. Tente novamente mais tarde.',
 };
 
+/**
+ * Converte um `HttpErrorResponse` no contrato `ApiError`. Se o backend já respondeu no formato
+ * padrão, o corpo é reaproveitado; caso contrário (rede, proxy, HTML de erro), gera uma mensagem
+ * amigável a partir do status.
+ */
 export function toApiError(error: HttpErrorResponse): ApiError {
   const body = error.error;
   if (body && typeof body === 'object' && 'message' in body) {
