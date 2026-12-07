@@ -21,3 +21,18 @@ export interface EventRequest {
   eventDateTime: string;
   location: string;
 }
+
+/**
+ * Filtros opcionais da listagem (query params de `GET /api/events`). Campos ausentes ou vazios são
+ * ignorados; todos os preenchidos se combinam com AND.
+ */
+export interface EventFilter {
+  /** Trecho do título, sem diferenciar maiúsculas/minúsculas (até 100 caracteres). */
+  title?: string;
+  /** Trecho do local, sem diferenciar maiúsculas/minúsculas (até 200 caracteres). */
+  location?: string;
+  /** Primeiro dia do intervalo, inclusive (`yyyy-MM-dd`). */
+  dateFrom?: string;
+  /** Último dia do intervalo, inclusive (`yyyy-MM-dd`). */
+  dateTo?: string;
+}

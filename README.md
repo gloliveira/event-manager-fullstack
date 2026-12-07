@@ -31,6 +31,7 @@ Monorepo com API REST em **Java 21 + Spring Boot 3**, SPA em **Angular 21 + Angu
 - **Autenticação JWT** com Spring Security: login, rotas `/api/events` protegidas, tela `/login`, `authGuard` e interceptor de token no Angular.
 - **CRUD completo de eventos** (título, descrição, data/hora e local).
 - **Listagem paginada e ordenável** no servidor (`page`, `size`, `sort`), com estado refletido na URL.
+- **Filtros de busca** por título, local e intervalo de datas (combinados), aplicados no servidor; a tela guarda os filtros na URL e busca automaticamente enquanto você digita.
 - **Soft delete**: eventos excluídos são apenas marcados (`deleted = true`) e deixam de aparecer em todas as consultas.
 - **Auditoria automática** de `createdAt` / `updatedAt` via callbacks JPA.
 - **Validação em duas camadas**: Bean Validation no backend e Reactive Forms com as mesmas regras no frontend.
@@ -197,7 +198,7 @@ Base URL: `/api/events` (requer `Authorization: Bearer <token>`)
 | Método   | Endpoint            | Descrição                                  | Sucesso          |
 | -------- | ------------------- | ------------------------------------------ | ---------------- |
 | `POST`   | `/api/auth/login`   | Autentica e retorna o token JWT (público)  | `200 OK`         |
-| `GET`    | `/api/events`       | Lista paginada (`page`, `size`, `sort`)    | `200 OK`         |
+| `GET`    | `/api/events`       | Lista paginada, com filtros opcionais      | `200 OK`         |
 | `GET`    | `/api/events/{id}`  | Busca por ID                               | `200 OK`         |
 | `POST`   | `/api/events`       | Cria evento (retorna header `Location`)    | `201 Created`    |
 | `PUT`    | `/api/events/{id}`  | Atualiza evento                            | `200 OK`         |
@@ -207,6 +208,21 @@ Base URL: `/api/events` (requer `Authorization: Bearer <token>`)
 - Ordenação por qualquer atributo do evento (ex.: `title`, `eventDateTime`, `location`, `createdAt`); propriedades inexistentes retornam `400`.
 - Eventos removidos retornam `404` em todas as operações.
 - Sem token válido, qualquer endpoint de eventos retorna `401`.
+
+### Filtros da listagem
+
+Todos os parâmetros são **opcionais**, combinam-se com **AND** e valem junto com `page`, `size` e `sort`. Filtros vazios ou em branco são ignorados, e `totalElements` considera apenas os eventos filtrados.
+
+| Parâmetro  | Tipo         | Comportamento                                                                                  |
+| ---------- | ------------ | ---------------------------------------------------------------------------------------------- |
+| `title`    | texto        | Contém o trecho, sem diferenciar maiúsculas de minúsculas (máx. 100 caracteres)                |
+| `location` | texto        | Contém o trecho, sem diferenciar maiúsculas de minúsculas (máx. 200 caracteres)                |
+| `dateFrom` | `yyyy-MM-dd` | A partir de 00:00 desse dia (inclusive)                                                        |
+| `dateTo`   | `yyyy-MM-dd` | Até o fim desse dia (inclusive). Para um único dia, use a mesma data em `dateFrom` e `dateTo`  |
+
+- `dateFrom` posterior a `dateTo`, data mal formatada ou texto acima do limite retornam `400`.
+- `%` e `_` digitados na busca são tratados como texto literal (não como curingas do `LIKE`).
+- A busca **não ignora acentos**: `"SÃO PAULO"` encontra `"São Paulo"`, mas `"sao paulo"` não.
 
 ### Regras de validação
 
@@ -228,6 +244,13 @@ curl -i -X POST http://localhost:8080/api/events \
 
 # Listar (página 0, 5 itens, ordenado por título)
 curl -H "Authorization: Bearer $TOKEN" "http://localhost:8080/api/events?page=0&size=5&sort=title,asc"
+
+# Filtrar: título com "angular", local com "online", eventos de março de 2027
+curl -H "Authorization: Bearer $TOKEN" \
+  "http://localhost:8080/api/events?title=angular&location=online&dateFrom=2027-03-01&dateTo=2027-03-31"
+
+# Apenas um dia
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8080/api/events?dateFrom=2027-03-15&dateTo=2027-03-15"
 ```
 
 Resposta paginada:
@@ -277,14 +300,15 @@ cd backend
 mvn test
 ```
 
-**20 testes**, todos passando:
+**32 testes**, todos passando:
 
 | Suíte                 | Tipo        | Cobertura                                                                                                   |
 | --------------------- | ----------- | ----------------------------------------------------------------------------------------------------------- |
-| `EventServiceTest`    | Unitário    | 8 cenários: criar, buscar por ID, 404 para inexistente e para removido, soft delete, update, ordenação padrão |
+| `EventServiceTest`    | Unitário    | 10 cenários: criar, buscar por ID, 404 para inexistente e para removido, soft delete, update, ordenação padrão, intervalo de datas invertido e filtro nulo |
 | `JwtTokenServiceTest` | Unitário    | Claims emitidos (sub, iss, roles, exp), rejeição de token com outra assinatura e de token expirado          |
 | `AuthControllerIT`    | Integração  | Login válido, 401 genérico para credenciais inválidas, 400 de validação, rotas públicas e preflight CORS    |
 | `EventControllerIT`   | Integração  | Ciclo `POST → GET → PUT → DELETE → GET (404)` autenticado com token real, 401 em **todos** os endpoints sem token e com token adulterado |
+| `EventFilterIT`       | Integração  | Filtros por título, local e data (dia único, intervalo, só início/só fim), combinação com AND, curingas `%`/`_` literais, evento removido nunca listado, total filtrado e `400` para intervalo invertido ou data inválida |
 
 O teste de integração executa as **mesmas migrations Flyway** no H2 (modo de compatibilidade PostgreSQL), validando o schema real com `ddl-auto: validate`.
 
@@ -301,7 +325,9 @@ O teste de integração executa as **mesmas migrations Flyway** no H2 (modo de c
 - **Frontend com Core / Shared / Features**: `core` contém singletons (serviços, interceptors, modelos), `shared` contém componentes de UI reutilizáveis e `features/events` é carregada sob demanda (lazy loading).
 - **Signals + zoneless**: estado reativo explícito, sem Zone.js, com detecção de mudanças mais previsível e bundle menor.
 - **Interceptors funcionais**: `loadingInterceptor` alimenta a barra de progresso global; `errorInterceptor` normaliza qualquer falha para o contrato `ApiError` e notifica erros de infraestrutura.
-- **Estado da listagem na URL** (`?page=&size=&sort=`): permite recarregar, compartilhar o link e voltar do detalhe sem perder a página.
+- **Estado da listagem na URL** (`?page=&size=&sort=&title=&location=&dateFrom=&dateTo=`): permite recarregar, compartilhar o link e voltar do detalhe sem perder a página nem os filtros.
+- **Filtros com JPA Specifications**: cada filtro é um predicado independente (`EventSpecifications`) e só entra na consulta se foi informado; os valores vão sempre como parâmetros da query (sem concatenação de SQL), e o `@SQLRestriction` do soft delete continua valendo. A data final usa "menor que 00:00 do dia seguinte" em vez de `23:59:59`, para não perder eventos com frações de segundo.
+- **Busca digitada com debounce** (400 ms) e `switchMap`: uma requisição por pausa na digitação, e respostas antigas nunca sobrescrevem as novas.
 - **Imagens enxutas e seguras**: builds multi-stage, runtime JRE Alpine com usuário não-root e Nginx Alpine com gzip e cache de assets.
 
 ## Estratégia Git
@@ -325,6 +351,7 @@ develop ──●──────●────────●─────
 | `feature/frontend-angular` | SPA Angular modular (PR #2)                    |
 | `feature/docker-setup`     | Dockerfiles, Nginx e Compose (PR #3)           |
 | `feature/auth-security`    | Spring Security + JWT, login e guards no Angular |
+| `feature/event-filters`    | Filtros por título, local e data na listagem   |
 | `release/v1.0.0`           | Documentação final e preparação da release     |
 
 Os merges usam `--no-ff` para preservar o histórico de cada feature como um Pull Request, e a release é marcada com a tag anotada `v1.0.0`.
@@ -333,7 +360,7 @@ Os merges usam `--no-ff` para preservar o histórico de cada feature como um Pul
 
 - Cadastro de usuários em banco, refresh token e autorização por papel (ex.: só `ADMIN` exclui); auditoria por usuário (`createdBy`).
 - Sessão em cookie `HttpOnly` + `SameSite` no lugar do `localStorage` e rate limiting no login.
-- Filtros de busca (título, intervalo de datas, local) com Specifications.
+- Busca sem diferenciar acentos (extensão `unaccent` do PostgreSQL) e índice `pg_trgm` para buscas por trecho em tabelas grandes.
 - Testes de frontend (Vitest/Testing Library) e E2E (Playwright).
 - Testcontainers para testes de integração contra PostgreSQL real.
 - Pipeline CI/CD (GitHub Actions) com build, testes, análise estática e publicação das imagens.

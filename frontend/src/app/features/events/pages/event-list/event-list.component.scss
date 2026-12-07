@@ -17,6 +17,47 @@
   }
 }
 
+.filter-card {
+  margin-bottom: 16px;
+  padding: 16px 16px 4px;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+}
+
+.clear-button {
+  // Mesma altura do campo outline (56px) para alinhar o botão com os inputs.
+  --mat-button-outlined-container-height: 56px;
+  white-space: nowrap;
+}
+
+.filter-error {
+  margin: 0 0 12px;
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-small);
+}
+
+@media (max-width: 1100px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .clear-button {
+    grid-column: 1 / -1;
+    --mat-button-outlined-container-height: 40px;
+  }
+}
+
+@media (max-width: 600px) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .table-card {
   overflow: hidden;
 }
