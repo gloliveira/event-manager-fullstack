@@ -1,3 +1,3 @@
 # Documentação
 
-Documentação técnica e roteiro de apresentação do projeto.
+A documentação técnica completa (arquitetura, execução, endpoints e estratégia Git) está no [README principal](../README.md).
