@@ -82,6 +82,8 @@ class EventControllerIT {
                 .andExpect(header().exists("Location"))
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.title").value("Tech Conference 2027"))
+                .andExpect(jsonPath("$.createdBy").value("tester"))
+                .andExpect(jsonPath("$.updatedBy").value("tester"))
                 .andExpect(jsonPath("$.createdAt").exists())
                 .andExpect(jsonPath("$.updatedAt").exists())
                 .andReturn();
@@ -130,9 +132,13 @@ class EventControllerIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[*].id", not(hasItem((int) id))));
 
-        // Registro continua fisicamente no banco, apenas marcado como deleted
-        Boolean deleted = jdbcTemplate.queryForObject("SELECT deleted FROM events WHERE id = ?", Boolean.class, id);
-        assertThat(deleted).isTrue();
+        // Registro continua fisicamente no banco, com auditoria da exclusao
+        var audit = jdbcTemplate.queryForMap(
+                "SELECT deleted, deleted_at, deleted_by, updated_by FROM events WHERE id = ?", id);
+        assertThat(audit.get("deleted")).isEqualTo(true);
+        assertThat(audit.get("deleted_at")).isNotNull();
+        assertThat(audit.get("deleted_by")).isEqualTo("tester");
+        assertThat(audit.get("updated_by")).isEqualTo("tester");
     }
 
     @Test

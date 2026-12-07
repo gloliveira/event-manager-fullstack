@@ -317,7 +317,7 @@ O teste de integração executa as **mesmas migrations Flyway** no H2 (modo de c
 - **JWT com o Resource Server nativo do Spring Security**: a validação do token (assinatura, `exp`, `iss`) é feita pelo framework, sem filtro customizado; o projeto só implementa a emissão (`JwtTokenService`). HS256 atende a um único serviço; com múltiplos serviços, o caminho é RS256 ou um Authorization Server.
 - **Stateless e sem CSRF**: o token trafega em header (não em cookie), então o navegador não o envia automaticamente em requisições forjadas.
 - **Mensagem genérica no login** (`Usuário ou senha inválidos.`) para não permitir enumeração de usuários.
-- **Soft delete com `@SQLRestriction("deleted = false")`**: o filtro é aplicado pelo Hibernate em todas as consultas da entidade, eliminando o risco de algum endpoint esquecer o `WHERE deleted = false`. O service ainda valida o flag de forma defensiva.
+- **Soft delete com `@SQLRestriction("deleted = false")`**: o filtro é aplicado pelo Hibernate em todas as consultas da entidade, eliminando o risco de algum endpoint esquecer o `WHERE deleted = false`. O service ainda valida o flag de forma defensiva e grava `deleted_at`/`deleted_by` (username do JWT), além de `created_by`/`updated_by` nas demais operações.
 - **Índice composto `(deleted, event_date_time)`**: atende exatamente a consulta mais frequente, a listagem paginada de ativos ordenada por data.
 - **Flyway + `ddl-auto: validate`**: o schema é versionado e auditável; o Hibernate apenas confere que o mapeamento bate com o banco.
 - **DTOs com Java Records**: imutáveis, concisos e desacoplados da entidade JPA. A resposta paginada usa um `PageResponseDTO` próprio para um contrato JSON estável (sem expor a serialização interna do `PageImpl`).
@@ -377,7 +377,7 @@ Os merges usam `--no-ff` para preservar o histórico de cada feature como um Pul
 
 ## Próximos passos
 
-- Cadastro de usuários em banco, refresh token e autorização por papel (ex.: só `ADMIN` exclui); auditoria por usuário (`createdBy`).
+- Cadastro de usuários em banco, refresh token e autorização por papel (ex.: só `ADMIN` exclui); histórico completo de auditoria (Envers) além de `created_by`/`updated_by`/`deleted_by`.
 - Sessão em cookie `HttpOnly` + `SameSite` no lugar do `localStorage` e rate limiting no login.
 - Busca sem diferenciar acentos (extensão `unaccent` do PostgreSQL) e índice `pg_trgm` para buscas por trecho em tabelas grandes.
 - Testes de frontend (Vitest/Testing Library) e E2E (Playwright).
