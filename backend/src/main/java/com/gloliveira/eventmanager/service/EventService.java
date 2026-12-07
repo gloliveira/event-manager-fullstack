@@ -1,10 +1,13 @@
 package com.gloliveira.eventmanager.service;
 
 import com.gloliveira.eventmanager.domain.entity.Event;
+import com.gloliveira.eventmanager.dto.request.EventFilterDTO;
 import com.gloliveira.eventmanager.dto.request.EventRequestDTO;
 import com.gloliveira.eventmanager.dto.response.EventResponseDTO;
+import com.gloliveira.eventmanager.exception.InvalidFilterException;
 import com.gloliveira.eventmanager.exception.ResourceNotFoundException;
 import com.gloliveira.eventmanager.repository.EventRepository;
+import com.gloliveira.eventmanager.repository.EventSpecifications;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -38,17 +41,35 @@ public class EventService {
     private final EventRepository eventRepository;
 
     /**
-     * Lista eventos ativos de forma paginada.
+     * Lista eventos ativos de forma paginada, sem filtros.
      *
-     * @param pageable página, tamanho e ordenação solicitados; sem ordenação, aplica {@link #DEFAULT_SORT}
-     * @return página de eventos convertidos para DTO
+     * @see #findAll(EventFilterDTO, Pageable)
      */
     @Transactional(readOnly = true)
     public Page<EventResponseDTO> findAll(Pageable pageable) {
+        return findAll(EventFilterDTO.none(), pageable);
+    }
+
+    /**
+     * Lista eventos ativos de forma paginada, aplicando os filtros informados (título, local e
+     * intervalo de datas, combinados com AND; filtros vazios são ignorados).
+     *
+     * @param filter   filtros opcionais; {@code null} equivale a nenhum filtro
+     * @param pageable página, tamanho e ordenação solicitados; sem ordenação, aplica {@link #DEFAULT_SORT}
+     * @return página de eventos convertidos para DTO (o total considera apenas os eventos filtrados)
+     * @throws InvalidFilterException se a data inicial for posterior à final
+     */
+    @Transactional(readOnly = true)
+    public Page<EventResponseDTO> findAll(EventFilterDTO filter, Pageable pageable) {
+        EventFilterDTO effectiveFilter = filter == null ? EventFilterDTO.none() : filter;
+        if (effectiveFilter.hasInvertedDateRange()) {
+            throw InvalidFilterException.invertedDateRange();
+        }
         Pageable effective = pageable.getSort().isSorted()
                 ? pageable
                 : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), DEFAULT_SORT);
-        return eventRepository.findAll(effective).map(EventResponseDTO::fromEntity);
+        return eventRepository.findAll(EventSpecifications.from(effectiveFilter), effective)
+                .map(EventResponseDTO::fromEntity);
     }
 
     /**

@@ -27,7 +27,7 @@ import java.util.List;
  *     <caption>Mapeamento exceção → status</caption>
  *     <tr><th>Exceção</th><th>Status</th></tr>
  *     <tr><td>{@link ResourceNotFoundException}, {@link NoResourceFoundException}</td><td>404</td></tr>
- *     <tr><td>Validação ({@link MethodArgumentNotValidException}), JSON inválido, parâmetro ou ordenação inválidos</td><td>400</td></tr>
+ *     <tr><td>Validação ({@link MethodArgumentNotValidException}), JSON inválido, parâmetro, ordenação ou filtro ({@link InvalidFilterException}) inválidos</td><td>400</td></tr>
  *     <tr><td>{@link AuthenticationException} (login com credenciais inválidas)</td><td>401</td></tr>
  *     <tr><td>{@link AccessDeniedException}</td><td>403</td></tr>
  *     <tr><td>Método/media type não suportado</td><td>405 / 415</td></tr>
@@ -43,6 +43,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
         return build(HttpStatus.NOT_FOUND, ex.getMessage(), request, null);
+    }
+
+    /** Filtros de consulta incoerentes (ex.: data inicial depois da final). */
+    @ExceptionHandler(InvalidFilterException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidFilter(InvalidFilterException ex, HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request, null);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
