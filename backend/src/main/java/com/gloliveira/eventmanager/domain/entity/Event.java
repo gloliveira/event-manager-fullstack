@@ -28,8 +28,9 @@ import java.util.Objects;
  * removidos ficam invisíveis para a aplicação sem que cada query precise lembrar disso.
  *
  * <h2>Auditoria</h2>
- * {@code createdAt} e {@code updatedAt} são preenchidos pelos callbacks {@link #onCreate()} e
- * {@link #onUpdate()}, independentemente do que o cliente envie.
+ * {@code createdAt}/{@code updatedAt} são preenchidos pelos callbacks {@link #onCreate()} e
+ * {@link #onUpdate()}. {@code createdBy}/{@code updatedBy}/{@code deletedBy}/{@code deletedAt}
+ * são preenchidos pelo {@code EventService} com o username do JWT autenticado.
  *
  * <h2>equals/hashCode</h2>
  * Baseados apenas no {@code id} (e hashCode constante por classe), padrão seguro para entidades JPA
@@ -65,6 +66,22 @@ public class Event {
     @Builder.Default
     @Column(name = "deleted", nullable = false)
     private boolean deleted = false;
+
+    /** Instantâneo da exclusão lógica; permanece {@code null} enquanto o evento estiver ativo. */
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
+    /** Username (subject do JWT) de quem excluiu; {@code null} enquanto o evento estiver ativo. */
+    @Column(name = "deleted_by", length = 100)
+    private String deletedBy;
+
+    /** Username de quem criou o evento (preenchido no service a partir do SecurityContext). */
+    @Column(name = "created_by", length = 100, updatable = false)
+    private String createdBy;
+
+    /** Username da última alteração (criação, edição ou soft delete). */
+    @Column(name = "updated_by", length = 100)
+    private String updatedBy;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
