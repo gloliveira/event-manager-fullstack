@@ -1,0 +1,87 @@
+<header class="page-header">
+  <a mat-icon-button routerLink="/events" aria-label="Voltar para a lista">
+    <mat-icon>arrow_back</mat-icon>
+  </a>
+  <h1>Detalhes do evento</h1>
+</header>
+
+@if (loading()) {
+  <mat-card appearance="outlined">
+    <app-loading-spinner message="Carregando evento..." />
+  </mat-card>
+} @else if (error(); as err) {
+  <mat-card appearance="outlined">
+    <app-empty-state
+      [icon]="err.status === 404 ? 'search_off' : 'cloud_off'"
+      [variant]="err.status === 404 ? 'default' : 'error'"
+      [title]="err.status === 404 ? 'Evento não encontrado' : 'Não foi possível carregar o evento'"
+      [message]="err.message"
+    >
+      <a mat-stroked-button routerLink="/events">
+        <mat-icon>list</mat-icon>
+        Voltar para a lista
+      </a>
+    </app-empty-state>
+  </mat-card>
+} @else if (event(); as event) {
+  <mat-card appearance="outlined" class="detail-card">
+    <mat-card-header>
+      <mat-card-title class="title">{{ event.title }}</mat-card-title>
+      <mat-card-subtitle>
+        @if (isPast(event.eventDateTime)) {
+          <mat-chip disabled>Realizado</mat-chip>
+        } @else {
+          <mat-chip highlighted>Próximo</mat-chip>
+        }
+      </mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <dl class="info-grid">
+        <div class="info">
+          <dt><mat-icon>schedule</mat-icon> Data e hora</dt>
+          <dd>{{ event.eventDateTime | date: "EEEE, dd 'de' MMMM 'de' yyyy 'às' HH:mm" }}</dd>
+        </div>
+        <div class="info">
+          <dt><mat-icon>place</mat-icon> Local</dt>
+          <dd>{{ event.location }}</dd>
+        </div>
+        <div class="info full">
+          <dt><mat-icon>notes</mat-icon> Descrição</dt>
+          <dd class="description">{{ event.description || 'Sem descrição informada.' }}</dd>
+        </div>
+      </dl>
+
+      <mat-divider />
+
+      <section class="audit" aria-label="Auditoria">
+        <h3>Auditoria</h3>
+        <dl class="audit-grid">
+          <div>
+            <dt>ID</dt>
+            <dd>#{{ event.id }}</dd>
+          </div>
+          <div>
+            <dt>Criado em</dt>
+            <dd>{{ event.createdAt | date: 'dd/MM/yyyy HH:mm:ss' }}</dd>
+          </div>
+          <div>
+            <dt>Atualizado em</dt>
+            <dd>{{ event.updatedAt | date: 'dd/MM/yyyy HH:mm:ss' }}</dd>
+          </div>
+        </dl>
+      </section>
+    </mat-card-content>
+
+    <mat-card-actions align="end" class="actions">
+      <button mat-stroked-button class="danger" (click)="confirmDelete(event)" [disabled]="deleting()">
+        <mat-icon>delete</mat-icon>
+        {{ deleting() ? 'Excluindo...' : 'Excluir' }}
+      </button>
+      <a mat-flat-button [routerLink]="['/events', event.id, 'edit']">
+        <mat-icon>edit</mat-icon>
+        Editar
+      </a>
+    </mat-card-actions>
+  </mat-card>
+}

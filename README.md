@@ -1,0 +1,285 @@
+# Event Manager — Sistema de Gestão de Eventos
+
+![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot)
+![Angular](https://img.shields.io/badge/Angular-21-DD0031?logo=angular)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker)
+
+Aplicação full-stack para cadastro e gestão de eventos, desenvolvida como entrega de um **Desafio Técnico (24h)**.
+Monorepo com API REST em **Java 21 + Spring Boot 3**, SPA em **Angular 21 + Angular Material**, banco **PostgreSQL** versionado com **Flyway** e orquestração completa via **Docker Compose**.
+
+---
+
+## Sumário
+
+- [Funcionalidades](#funcionalidades)
+- [Stack](#stack)
+- [Arquitetura](#arquitetura)
+- [Como executar](#como-executar)
+- [API REST](#api-rest)
+- [Testes](#testes)
+- [Decisões técnicas](#decisões-técnicas)
+- [Estratégia Git](#estratégia-git)
+- [Próximos passos](#próximos-passos)
+
+---
+
+## Funcionalidades
+
+- **CRUD completo de eventos** (título, descrição, data/hora e local).
+- **Listagem paginada e ordenável** no servidor (`page`, `size`, `sort`), com estado refletido na URL.
+- **Soft delete**: eventos excluídos são apenas marcados (`deleted = true`) e deixam de aparecer em todas as consultas.
+- **Auditoria automática** de `createdAt` / `updatedAt` via callbacks JPA.
+- **Validação em duas camadas**: Bean Validation no backend e Reactive Forms com as mesmas regras no frontend.
+- **Erros padronizados** (`timestamp`, `status`, `error`, `message`, `path`, `fieldErrors`).
+- **Feedback visual**: barra de progresso global, spinners, snackbars de sucesso/erro, estados vazios e de erro.
+- **Documentação interativa** da API com Swagger UI.
+- **Stack 100% conteinerizada**: `docker compose up` sobe banco, API e frontend.
+
+## Stack
+
+| Camada         | Tecnologias                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| Backend        | Java 21, Spring Boot 3.5 (Web, Data JPA, Validation, Actuator), Lombok, Springdoc OpenAPI |
+| Banco de dados | PostgreSQL 16, Flyway (migrations versionadas)                                            |
+| Frontend       | Angular 21 (standalone, signals, zoneless), Angular Material 3, RxJS, Reactive Forms     |
+| Testes         | JUnit 5, Mockito, AssertJ, MockMvc, H2 (modo PostgreSQL)                                 |
+| Infra          | Docker multi-stage, Nginx (SPA + proxy reverso), Docker Compose                          |
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    U[Browser] -->|:4200| N[Nginx<br/>Angular SPA]
+    N -->|/api/* proxy reverso| B[Spring Boot API<br/>:8080]
+    B -->|JPA / Flyway| D[(PostgreSQL<br/>:5432)]
+```
+
+O navegador conversa apenas com o Nginx (mesma origem): os arquivos estáticos da SPA são servidos diretamente e as chamadas `/api/*` são repassadas para o backend pela rede interna do Docker. Assim não há dependência de CORS em produção. O CORS continua configurado para o desenvolvimento local (`ng serve` na porta 4200).
+
+### Estrutura do monorepo
+
+```
+.
+├── backend/                         # API REST (Maven)
+│   ├── src/main/java/com/gloliveira/eventmanager/
+│   │   ├── config/                  # CORS e OpenAPI
+│   │   ├── controller/              # EventController (/api/events)
+│   │   ├── service/                 # Regras de negócio + soft delete
+│   │   ├── repository/              # Spring Data JPA
+│   │   ├── domain/entity/           # Entidade Event (auditoria + @SQLRestriction)
+│   │   ├── dto/request|response/    # Java Records com Bean Validation
+│   │   └── exception/               # GlobalExceptionHandler + ErrorResponse
+│   ├── src/main/resources/db/migration/   # V1__create_events_table.sql
+│   └── Dockerfile
+├── frontend/                        # SPA Angular
+│   ├── src/app/core/                # Modelos, EventService, LoadingService, NotificationService, interceptors
+│   ├── src/app/shared/              # Navbar, ConfirmDialog, LoadingSpinner, EmptyState
+│   ├── src/app/features/events/     # Listagem, detalhes e formulário (lazy loading)
+│   ├── nginx.conf
+│   └── Dockerfile
+├── docs/                            # Documentação
+├── docker-compose.yml
+└── .env.example
+```
+
+## Como executar
+
+### Opção 1 — Docker (recomendado)
+
+Pré-requisito: Docker com Docker Compose v2.
+
+```bash
+git clone https://github.com/gloliveira/event-manager-fullstack.git
+cd event-manager-fullstack
+cp .env.example .env          # opcional: o compose possui valores padrão
+docker compose up -d --build
+```
+
+| Serviço      | URL                                          |
+| ------------ | -------------------------------------------- |
+| Frontend     | http://localhost:4200                        |
+| API REST     | http://localhost:8080/api/events             |
+| Swagger UI   | http://localhost:8080/swagger-ui.html        |
+| OpenAPI JSON | http://localhost:8080/v3/api-docs            |
+| Health check | http://localhost:8080/actuator/health        |
+
+A ordem de subida é garantida por `healthcheck`: o backend só inicia após o PostgreSQL aceitar conexões, e o frontend só após a API responder `UP`.
+
+```bash
+docker compose logs -f backend   # acompanhar logs da API
+docker compose down              # parar (mantém os dados)
+docker compose down -v           # parar e apagar o volume do banco
+```
+
+### Opção 2 — Execução local
+
+Pré-requisitos: Java 21, Maven 3.9+, Node.js 20.19+ ou 22.12+ e um PostgreSQL acessível.
+
+```bash
+# 1) Banco (pode usar apenas o serviço db do compose)
+docker compose up -d db
+
+# 2) Backend — http://localhost:8080
+cd backend
+mvn spring-boot:run
+
+# 3) Frontend — http://localhost:4200 (proxy de /api para :8080 via proxy.conf.json)
+cd frontend
+npm install
+npm start
+```
+
+### Variáveis de ambiente
+
+| Variável               | Padrão                                  | Descrição                             |
+| ---------------------- | --------------------------------------- | ------------------------------------- |
+| `DB_HOST`              | `localhost` (local) / `db` (compose)    | Host do PostgreSQL                    |
+| `DB_PORT`              | `5432`                                  | Porta do PostgreSQL                   |
+| `DB_NAME`              | `eventdb`                               | Nome do banco                         |
+| `DB_USER`              | `postgres`                              | Usuário do banco                      |
+| `DB_PASSWORD`          | `postgres`                              | Senha do banco                        |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:4200`                 | Origens liberadas (separadas por `,`) |
+| `DB_EXTERNAL_PORT`     | `5432`                                  | Porta do banco exposta no host        |
+| `BACKEND_PORT`         | `8080`                                  | Porta da API exposta no host          |
+| `FRONTEND_PORT`        | `4200`                                  | Porta do frontend exposta no host     |
+
+> O arquivo `.env` está no `.gitignore` por conter credenciais; versionamos apenas o `.env.example`.
+
+## API REST
+
+Base URL: `/api/events`
+
+| Método   | Endpoint            | Descrição                                  | Sucesso          |
+| -------- | ------------------- | ------------------------------------------ | ---------------- |
+| `GET`    | `/api/events`       | Lista paginada (`page`, `size`, `sort`)    | `200 OK`         |
+| `GET`    | `/api/events/{id}`  | Busca por ID                               | `200 OK`         |
+| `POST`   | `/api/events`       | Cria evento (retorna header `Location`)    | `201 Created`    |
+| `PUT`    | `/api/events/{id}`  | Atualiza evento                            | `200 OK`         |
+| `DELETE` | `/api/events/{id}`  | Exclusão lógica (soft delete)              | `204 No Content` |
+
+- Paginação padrão: `page=0`, `size=10`, `sort=eventDateTime,asc` (tamanho máximo: 100).
+- Ordenação por qualquer atributo do evento (ex.: `title`, `eventDateTime`, `location`, `createdAt`); propriedades inexistentes retornam `400`.
+- Eventos removidos retornam `404` em todas as operações.
+
+### Regras de validação
+
+| Campo           | Regras                                                  |
+| --------------- | ------------------------------------------------------- |
+| `title`         | obrigatório, não pode ser vazio, máximo 100 caracteres  |
+| `description`   | opcional, máximo 1000 caracteres                        |
+| `eventDateTime` | obrigatório, presente ou futuro (`yyyy-MM-ddTHH:mm:ss`) |
+| `location`      | obrigatório, não pode ser vazio, máximo 200 caracteres  |
+
+### Exemplos
+
+```bash
+# Criar
+curl -i -X POST http://localhost:8080/api/events \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Tech Conference 2027","description":"Conferência anual","eventDateTime":"2027-03-15T19:00:00","location":"Brasília/DF"}'
+
+# Listar (página 0, 5 itens, ordenado por título)
+curl "http://localhost:8080/api/events?page=0&size=5&sort=title,asc"
+```
+
+Resposta paginada:
+
+```json
+{
+  "content": [
+    {
+      "id": 1,
+      "title": "Tech Conference 2027",
+      "description": "Conferência anual",
+      "eventDateTime": "2027-03-15T19:00:00",
+      "location": "Brasília/DF",
+      "createdAt": "2026-12-07T15:18:54.900551",
+      "updatedAt": "2026-12-07T15:18:54.900551"
+    }
+  ],
+  "page": 0,
+  "size": 5,
+  "totalElements": 1,
+  "totalPages": 1,
+  "first": true,
+  "last": true
+}
+```
+
+Erro de validação (`400 Bad Request`):
+
+```json
+{
+  "timestamp": "2026-12-07T15:19:17.832708952Z",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "Erro de validação nos campos informados",
+  "path": "/api/events",
+  "fieldErrors": [
+    { "field": "eventDateTime", "message": "A data e hora do evento devem estar no presente ou no futuro" },
+    { "field": "title", "message": "O título é obrigatório" }
+  ]
+}
+```
+
+## Testes
+
+```bash
+cd backend
+mvn test
+```
+
+| Suíte              | Tipo        | Cobertura                                                                                                   |
+| ------------------ | ----------- | ----------------------------------------------------------------------------------------------------------- |
+| `EventServiceTest` | Unitário    | 8 cenários: criar, buscar por ID, 404 para inexistente e para removido, soft delete, update, ordenação padrão |
+| `EventControllerIT`| Integração  | Ciclo `POST → GET → PUT → DELETE → GET (404)` com H2, checagem física do `deleted = true` e validação `400`  |
+
+O teste de integração executa as **mesmas migrations Flyway** no H2 (modo de compatibilidade PostgreSQL), validando o schema real com `ddl-auto: validate`.
+
+## Decisões técnicas
+
+- **Soft delete com `@SQLRestriction("deleted = false")`**: o filtro é aplicado pelo Hibernate em todas as consultas da entidade, eliminando o risco de algum endpoint esquecer o `WHERE deleted = false`. O service ainda valida o flag de forma defensiva.
+- **Índice composto `(deleted, event_date_time)`**: atende exatamente a consulta mais frequente, a listagem paginada de ativos ordenada por data.
+- **Flyway + `ddl-auto: validate`**: o schema é versionado e auditável; o Hibernate apenas confere que o mapeamento bate com o banco.
+- **DTOs com Java Records**: imutáveis, concisos e desacoplados da entidade JPA. A resposta paginada usa um `PageResponseDTO` próprio para um contrato JSON estável (sem expor a serialização interna do `PageImpl`).
+- **`GlobalExceptionHandler`**: contrato de erro único para validação, recurso inexistente, JSON malformado, parâmetros inválidos e erros inesperados (sem vazar stack trace).
+- **Frontend com Core / Shared / Features**: `core` contém singletons (serviços, interceptors, modelos), `shared` contém componentes de UI reutilizáveis e `features/events` é carregada sob demanda (lazy loading).
+- **Signals + zoneless**: estado reativo explícito, sem Zone.js, com detecção de mudanças mais previsível e bundle menor.
+- **Interceptors funcionais**: `loadingInterceptor` alimenta a barra de progresso global; `errorInterceptor` normaliza qualquer falha para o contrato `ApiError` e notifica erros de infraestrutura.
+- **Estado da listagem na URL** (`?page=&size=&sort=`): permite recarregar, compartilhar o link e voltar do detalhe sem perder a página.
+- **Imagens enxutas e seguras**: builds multi-stage, runtime JRE Alpine com usuário não-root e Nginx Alpine com gzip e cache de assets.
+
+## Estratégia Git
+
+Fluxo inspirado no **Git Flow** com **Conventional Commits** e commits atômicos:
+
+```
+main ─────────────────────────────────────────●── v1.0.0
+                                              │
+develop ──●──────●────────●────────●──────────●
+          │     /        /        /          /
+          │  feature/  feature/  feature/  release/
+          │  backend   frontend  docker    v1.0.0
+```
+
+| Branch                     | Propósito                                      |
+| -------------------------- | ---------------------------------------------- |
+| `main`                     | Código de produção; recebe apenas releases     |
+| `develop`                  | Integração contínua das features               |
+| `feature/backend-api`      | API REST, migrations, testes (PR #1)           |
+| `feature/frontend-angular` | SPA Angular modular (PR #2)                    |
+| `feature/docker-setup`     | Dockerfiles, Nginx e Compose (PR #3)           |
+| `release/v1.0.0`           | Documentação final e preparação da release     |
+
+Os merges usam `--no-ff` para preservar o histórico de cada feature como um Pull Request, e a release é marcada com a tag anotada `v1.0.0`.
+
+## Próximos passos
+
+- Autenticação/autorização (Spring Security + JWT) e auditoria por usuário (`createdBy`).
+- Filtros de busca (título, intervalo de datas, local) com Specifications.
+- Testes de frontend (Vitest/Testing Library) e E2E (Playwright).
+- Testcontainers para testes de integração contra PostgreSQL real.
+- Pipeline CI/CD (GitHub Actions) com build, testes, análise estática e publicação das imagens.
+- Observabilidade: métricas Prometheus/Grafana e logs estruturados.

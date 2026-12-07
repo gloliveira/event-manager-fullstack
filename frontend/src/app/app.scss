@@ -1,0 +1,22 @@
+.progress-slot {
+  position: sticky;
+  top: 64px;
+  z-index: 9;
+  height: 4px;
+}
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+@media (max-width: 600px) {
+  .progress-slot {
+    top: 56px;
+  }
+
+  .container {
+    padding: 16px 8px 32px;
+  }
+}
