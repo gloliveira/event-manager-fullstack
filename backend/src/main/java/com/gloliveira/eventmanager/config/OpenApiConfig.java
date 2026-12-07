@@ -29,7 +29,7 @@ public class OpenApiConfig {
                         .title("Event Manager API")
                         .description("API REST do Sistema de Gestão de Eventos — CRUD paginado com soft delete "
                                 + "e autenticação JWT.")
-                        .version("v1.1.0")
+                        .version("v1.1.1")
                         .contact(new Contact()
                                 .name("Gabriel Oliveira")
                                 .url("https://github.com/gloliveira/event-manager-fullstack"))
