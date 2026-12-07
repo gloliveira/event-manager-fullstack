@@ -355,10 +355,17 @@ develop ──●──────●────────●─────
 | `release/v1.0.0`           | Documentação final e preparação da release     |
 | `release/v1.1.0`           | Versão com autenticação JWT e filtros          |
 | `release/v1.1.1`           | Correção de manutenção (limpeza de arquivos)   |
+| `release/v1.1.2`           | Auditoria por usuário no soft delete           |
+| `feature/audit-user`       | `created_by`/`updated_by`/`deleted_by`/`deleted_at` |
 
-Os merges usam `--no-ff` para preservar o histórico de cada feature como um Pull Request, e cada release é marcada com uma tag anotada (`v1.0.0`, `v1.1.0`, `v1.1.1`).
+Os merges usam `--no-ff` para preservar o histórico de cada feature como um Pull Request, e cada release é marcada com uma tag anotada (`v1.0.0`, `v1.1.0`, `v1.1.1`, `v1.1.2`).
 
 ## Histórico de versões
+
+### v1.1.2
+
+- Auditoria de usuário: `created_by`, `updated_by`, `deleted_by` e `deleted_at` (migration V2), preenchidos com o username do JWT.
+- Tela de detalhes exibe quem criou e quem atualizou o evento.
 
 ### v1.1.1
 
